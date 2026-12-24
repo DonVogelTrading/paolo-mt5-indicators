@@ -1,0 +1,13 @@
+*.ex5
+*.log
+*.txt.tmp
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+*.ini
+*.crude
+.aider*
+
+.aider*
