@@ -49,6 +49,25 @@ Momentum system on four SMAs (80 / 320 / 1280 / 5120). Best Bitcoin M15 result a
 
 Small MA sets are too sensitive to gold's noise; large sets give few trades on M1 / M15.
 
+### 4-MA alignment research (gold M1, results in R)
+
+> **Research notice: these settings are not all available in the current EA.**
+
+| Setting | Trades/yr | Win Rate | Total | Max Drawdown | Losing Years | Total / DD |
+|---|---|---|---|---|---|---|
+| Classic 3-MA (pullback 80/320, midpoint SL 1280/5120, trailing 80/320) | 25 | 40 % | +180 R | 14.9 R | 4/18 | 12.0 |
+| 4-MA, pullback 20/80, midpoint SL, trailing 320/1280, safety exit 1280/5120 | 24 | 32 % | +249 R | 18.5 R | 5/18 | 13.4 |
+| 4-MA, same, safety exit 320/1280 | 39 | 38 % | +218 R | 14.9 R | 3/18 | 14.7 |
+| 4-MA + filters (slope 20480 < 1.28 % over 4 days, distance 1280/5120 > 0.24 %) | 16 | 40 % | +175 R | 9.3 R | 1/18 | 18.9 |
+| Entry at explosion point + filters | 21 | 34 % | +223 R | 12.4 R | 3/18 | 18.0 |
+
+**Portfolio**: **POL1 (A + B 1280/5120) + filtered 4-MA = +474 R, drawdown 22.2 R, 0 losing years out of 18 (worst year 0 R), total/DD 21.4.**
+
+**Findings**:
+- Trailing one level above entry (320/1280) lets winners run substantially longer (6 to 7 days vs 2 to 3 days).
+- Filters assist slower exits (1280/5120) but penalize faster exits (320/1280).
+- Time stops do not improve system robustness.
+
 ### Other findings
 
 - **Entry time (gold M1, Paris time)**: taking only signals from 7 am to midnight, profit becomes +12,083 $ (86 % of the total) with a 2,846 $ drawdown and 2 losing years instead of 4; night signals (midnight - 8 am) are the weakest.
@@ -95,6 +114,22 @@ Small MA sets are too sensitive to gold's noise; large sets give few trades on M
 | 320 / 1280 / 5120 / 20480 | +6 550 $ (1 272 $) | +7 854 $ (198 $) | +1 614 $ (583 $) |
 
 Les petites bases sont trop sensibles au bruit de l'or ; les grandes bases donnent peu de trades en M1 / M15.
+
+### Recherche alignement 4 MM (or M1, résultats en R)
+
+> **Recherche : ces réglages ne sont pas tous disponibles dans l'EA actuel.**
+
+| Réglage | Trades/an | Réussite | Total | Drawdown max | Années perdantes | Total / DD |
+|---|---|---|---|---|---|---|
+| 3 MM classique (pullback 80/320, stop milieu 1280/5120, trailing 80/320) | 25 | 40 % | +180 R | 14,9 R | 4/18 | 12,0 |
+| 4 MM, pullback 20/80, stop milieu, trailing 320/1280, sécurité 1280/5120 | 24 | 32 % | +249 R | 18,5 R | 5/18 | 13,4 |
+| 4 MM, idem, sécurité 320/1280 | 39 | 38 % | +218 R | 14,9 R | 3/18 | 14,7 |
+| 4 MM + filtres (pente 20480 < 1,28 % sur 4 jours, écart 1280/5120 > 0,24 %) | 16 | 40 % | +175 R | 9,3 R | 1/18 | 18,9 |
+| Entrée au point d'explosion + filtres | 21 | 34 % | +223 R | 12,4 R | 3/18 | 18,0 |
+
+Portefeuille : **POL1 (A + B 1280/5120) + 4 MM filtré = +474 R, drawdown 22,2 R, 0 année perdante sur 18 (pire année 0 R), total/DD 21,4.**
+
+Conclusions : le trailing un cran au-dessus de l'entrée (320/1280) laisse courir les gagnants (6 à 7 jours contre 2 à 3) ; les filtres aident en sortie lente (1280/5120) mais pénalisent en sortie rapide (320/1280) ; un stop temps n'améliore pas le système.
 
 ### Autres constats
 

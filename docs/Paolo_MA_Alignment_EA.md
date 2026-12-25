@@ -41,6 +41,7 @@ The EA strictly delegates all signal determination, pullback breakout detection,
 | `InpCloudMA` | `int` | `20480` | Background MA 1 period |
 | `InpFilterMA`| `int` | `81920` | Background MA 2 period |
 | `InpUseBackground` | `bool` | `true` | Background filter: MA4 > MA20480 > MA81920 |
+| `InpEngineMode` | `enum` | `MAA_MODE_TRAIL` | Engine execution mode (Strict Alignment with Trailing Stop) |
 | `InpUseTrailing` | `bool` | `true` | Trailing stop on MA1/MA2 pullbacks |
 | `InpUseSecurity` | `bool` | `true` | Safety exit on MA3/MA4 crossover |
 | `InpMinSLPercent` | `double` | `0.15` | Minimum initial SL distance (% of entry price) |
@@ -96,6 +97,7 @@ L'EA délègue l'intégralité de la logique décisionnelle au moteur. Il se cha
 | `InpMA1`..`InpMA4` | `int` | `80`, `320`, `1280`, `5120` | Périodes des moyennes de l'alignement |
 | `InpCloudMA` / `FilterMA` | `int` | `20480` / `81920` | Moyennes de tendance de fond |
 | `InpUseBackground` | `bool` | `true` | Validation du fond MM4 > MM20480 > MM81920 |
+| `InpEngineMode` | `enum` | `MAA_MODE_TRAIL` | Mode du moteur (Alignement strict avec trailing stop) |
 | `InpUseTrailing` | `bool` | `true` | Trailing stop sur pullbacks MM1/MM2 |
 | `InpUseSecurity` | `bool` | `true` | Clôture de sécurité sur croisement inverse MM3/MM4 |
 | `InpMinSLPercent` | `double` | `0.15` | Distance minimale du SL initial (% du prix) |

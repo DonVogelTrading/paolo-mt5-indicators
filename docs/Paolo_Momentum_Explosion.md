@@ -82,6 +82,59 @@ Pour chaque position active, l'indicateur évalue et affiche en temps réel :
 
 ---
 
+### Affichage
+
+L'indicateur propose un rendu visuel complet sur le graphique et en sous-fenêtre :
+- **Les 3 rubans en sous-fenêtre** :
+  - *Ruban inférieur (0.0 à 0.9)* : Tendance de fond macro (MM5120 vs MM20480 vs MM81920 ; vert = haussier, rouge = baissier, gris = neutre).
+  - *Ruban médian (1.1 à 2.0)* : Alignement de structure 3-MM (MM320 vs MM1280 vs MM5120 ; vert = haussier, rouge = baissier, orange = neutre/transition).
+  - *Ruban supérieur (2.2 à 3.1)* : Polarité 3-MM (MM20 vs cloud 320/1280/5120 ; vert = haussière, rouge = baissière, gris = indéterminée — affichage pur).
+- **Étiquettes de signal** :
+  - Flèches et libellés clairs au-dessus / en-dessous des barres : **TREND** (impulsion dans le sens du fond), **COUNTER** (impulsion à contre-courant ou fond neutre), et **ADD** (position additionnelle de pyramidage).
+- **Segments de stop-loss et sorties** :
+  - *Stop initial* tracé en trait plein à partir du prix d'entrée.
+  - *Trailing stops* tracés en pointillés (TRAIL) actualisés sur chaque creux ou sommet de pullback intermédiaire.
+  - *Croix de sortie* (X) matérialisant la clôture de position avec affichage du résultat final réalisé en R.
+- **Télémétrie en temps réel** :
+  - Le R en cours et le R verrouillé par le stop sont calculés dynamiquement sur les cours théoriques de l'indicateur (sans spread ni commission).
+
+---
+
+### Paramètres
+
+| Paramètre | Type | Valeur par défaut | Description |
+|---|---|---|---|
+| **Moyennes & Signaux** | | | |
+| `InpEntryMode` | enum | `ME_ENTRY_5MA` | Mode de signal : 5 MM (pullback 5/20) ou 4 MM (pullback 20/80) |
+| `InpFast` | int | `5` | Période de la moyenne rapide de pullback |
+| `InpSignal` | int | `20` | Période de la première moyenne de signal |
+| `InpMA1` | int | `80` | Période de la moyenne 1 (MM80) |
+| `InpMA2` | int | `320` | Période de la moyenne 2 (MM320) |
+| `InpMA3` | int | `1280` | Période de la moyenne 3 (MM1280) |
+| `InpMA4` | int | `5120` | Période de la moyenne 4 (MM5120) |
+| `InpCloudMA` | int | `20480` | Période de la moyenne intermédiaire de fond |
+| `InpFilterMA` | int | `81920` | Période de la moyenne macro de fond |
+| `InpUse20480` | bool | `true` | Active la MM 20480 dans la tendance de fond |
+| `InpUseSlope5120` | bool | `true` | Filtre de pente sur la MM5120 (sur 1440 barres) |
+| `InpAllowCounter` | bool | `false` | Autorise les signaux de contre-tendance |
+| **Gestion & Trailing** | | | |
+| `InpMode` | enum | `ME_MODE_1280` | Mode de gestion : `ME_MODE_1280`, `ME_MODE_5120`, `ME_MODE_PYRAMID` |
+| `InpMinSLPercent` | double | `0.15` | Distance minimale du SL initial (% du prix) |
+| `InpAutoPairs` | bool | `true` | Paires de trailing et sécurité automatiques selon le mode |
+| `InpMaxPyramid` | int | `2` | Nombre maximum de positions simultanées en mode pyramidage |
+| `InpPyramidRiskFactor` | double | `0.5` | Facteur de risque pour les ajouts de pyramidage (0.1 à 1.0) |
+| **Affichage & Graphisme** | | | |
+| `InpObjectsOnTop` | bool | `true` | Désactive « Graphique au premier plan » pour que flèches, étiquettes et stops passent devant les nuages des autres indicateurs (réglage restauré au retrait) |
+| `InpShowPolarityBand` | bool | `true` | Bande de polarité (MM20 contre 320/1280/5120) — **affichage seulement** |
+| `InpShowMacroLock` | bool | `true` | État du verrou macro (5120/81920, déverrouillage au 1er croisement 1280/5120) dans le panneau — **affichage seulement** |
+| `InpShowLiveR` | bool | `true` | Affiche l'étiquette dynamique du R en cours devant le prix |
+| `InpLiveRColor` | color | `clrYellow` | Couleur de l'étiquette du R en cours (clrNONE = couleur du signal) |
+| `InpLiveRFontSize` | int | `11` | Taille de police de l'étiquette du R en cours |
+| `InpHUDLines` | int | `6` | Nombre de lignes du panneau HUD (1 à 6) |
+| `InpHUDFormat` | enum | `Auto` | Format du panneau : Auto (court si le graphique < 900 px), Complet, Court |
+
+---
+
 ### Backtest de référence
 
 > **Conditions du test** : Or (XAUUSD) en M1, période 2009 à 2026, frais 0,35 $ par once, 1 R = risque initial, signal 5 MM + pullback 5/20 + cassure, résultats passés qui ne garantissent pas les résultats futurs.
@@ -199,3 +252,56 @@ For each active position, the indicator calculates and renders in real time:
 - **On-Chart Live Label (`InpShowLiveR = true`)**:
   - Real-time text anchored 3 bars ahead of price (`TREND +12.4R | stop +3.1R`), updated tick-by-tick and removed upon exit.
 - *Methodological note*: these values are theoretical indicator calculations (exact signal entry price without broker spread or commissions) and may slightly differ from the EA's live broker telemetry.
+
+---
+
+### Visual Display
+
+The indicator provides complete graphical rendering across subwindow ribbons and main-chart overlays:
+- **Three Subwindow Ribbons**:
+  - *Bottom ribbon (0.0 to 0.9)*: Macro background trend (MA5120 vs MA20480 vs MA81920; green = bullish, red = bearish, gray = neutral).
+  - *Middle ribbon (1.1 to 2.0)*: Structure alignment 3-MA (MA320 vs MA1280 vs MA5120; green = bullish, red = bearish, orange = neutral/transition).
+  - *Top ribbon (2.2 to 3.1)*: Polarity ribbon (MA20 vs 320/1280/5120 cloud; green = bullish, red = bearish, gray = neutral — display only).
+- **Signal Markers & Labels**:
+  - Directional arrows and textual tags above/below bars: **TREND** (impulse matching background trend), **COUNTER** (counter-trend or neutral background), and **ADD** (pyramiding addition).
+- **Stop-Loss Segments & Exits**:
+  - *Initial stop*: solid horizontal lines anchored at signal entry.
+  - *Trailing stops*: dotted lines (TRAIL) updated on every qualifying pullback peak/trough.
+  - *Exit cross*: 'X' marker placed at the closing bar displaying realized R profit/loss.
+- **Real-Time Telemetry**:
+  - Live floating R and locked stop R calculated dynamically on theoretical indicator data (excluding broker spread and commissions).
+
+---
+
+### Parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| **Moving Averages & Signals** | | | |
+| `InpEntryMode` | enum | `ME_ENTRY_5MA` | Signal mode: 5 MAs (5/20 pullback) or 4 MAs (20/80 pullback) |
+| `InpFast` | int | `5` | Fast pullback MA period |
+| `InpSignal` | int | `20` | First signal MA period |
+| `InpMA1` | int | `80` | Moving Average 1 period (MA80) |
+| `InpMA2` | int | `320` | Moving Average 2 period (MA320) |
+| `InpMA3` | int | `1280` | Moving Average 3 period (MA1280) |
+| `InpMA4` | int | `5120` | Moving Average 4 period (MA5120) |
+| `InpCloudMA` | int | `20480` | Intermediate background MA period |
+| `InpFilterMA` | int | `81920` | Macro background MA period |
+| `InpUse20480` | bool | `true` | Include MA 20480 in background trend evaluation |
+| `InpUseSlope5120` | bool | `true` | Slope filter on MA5120 (over 1440 bars) |
+| `InpAllowCounter` | bool | `false` | Allow counter-trend signals |
+| **Management & Trailing** | | | |
+| `InpMode` | enum | `ME_MODE_1280` | Management mode: `ME_MODE_1280`, `ME_MODE_5120`, `ME_MODE_PYRAMID` |
+| `InpMinSLPercent` | double | `0.15` | Minimum initial SL distance (% of entry price) |
+| `InpAutoPairs` | bool | `true` | Automatically assign trailing and safety pairs by mode |
+| `InpMaxPyramid` | int | `2` | Maximum concurrent positions in pyramiding mode |
+| `InpPyramidRiskFactor` | double | `0.5` | Risk multiplier for addition entries (0.1 to 1.0) |
+| **Display & Graphics** | | | |
+| `InpObjectsOnTop` | bool | `true` | Disables "Chart on foreground" so arrows, labels, and SL lines render above other indicator clouds (restored on removal) |
+| `InpShowPolarityBand` | bool | `true` | Polarity ribbon (MA20 vs 320/1280/5120) — **display only** |
+| `InpShowMacroLock` | bool | `true` | Macro lock status (5120/81920 with 1280/5120 unlock) in HUD panel — **display only** |
+| `InpShowLiveR` | bool | `true` | Render floating live R tag ahead of price |
+| `InpLiveRColor` | color | `clrYellow` | Color of the live R tag (clrNONE = signal color) |
+| `InpLiveRFontSize` | int | `11` | Font size of the live R tag |
+| `InpHUDLines` | int | `6` | Number of HUD panel lines (1 to 6) |
+| `InpHUDFormat` | enum | `Auto` | HUD panel format: Auto (compact if chart width < 900 px), Full, Compact |

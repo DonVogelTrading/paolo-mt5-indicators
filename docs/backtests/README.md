@@ -17,6 +17,7 @@ These documents report historical backtests of the trading systems displayed by 
 
 | Indicator | System tested | Report |
 |---|---|---|
+| Paolo Momentum Explosion | Multi-tier momentum trend system (modes 1280 / 5120 / pyramid, 20480 background & 5120 slope) | [Backtest_Paolo_Momentum_Explosion.md](Backtest_Paolo_Momentum_Explosion.md) |
 | Paolo Polarity Double | 2-MA polarity (MA20 vs the 1280 / 5120 cloud) | [Backtest_Paolo_Polarity_Double.md](Backtest_Paolo_Polarity_Double.md) |
 | Paolo Polarity Triple | 3-MA polarity (MA20 vs the 320 / 1280 / 5120 cloud), Entry 1 + Entry 2 | [Backtest_Paolo_Polarity_Triple.md](Backtest_Paolo_Polarity_Triple.md) |
 | Paolo MA Alignment | Alignment system (strict 80 / 320 / 1280 / 5120 alignment, ribbon with hold) | [Backtest_Paolo_MA_Alignment.md](Backtest_Paolo_MA_Alignment.md) |
@@ -70,6 +71,7 @@ Ces documents présentent les backtests historiques des systèmes de trading aff
 
 | Indicateur | Système testé | Document |
 |---|---|---|
+| Paolo Momentum Explosion | Système de momentum multi-niveaux (modes 1280 / 5120 / pyramide, fond 20480 & pente 5120) | [Backtest_Paolo_Momentum_Explosion.md](Backtest_Paolo_Momentum_Explosion.md) |
 | Paolo Polarity Double | Polarité 2 moyennes (MM20 vs nuage 1280 / 5120) | [Backtest_Paolo_Polarity_Double.md](Backtest_Paolo_Polarity_Double.md) |
 | Paolo Polarity Triple | Polarité 3 moyennes (MM20 vs nuage 320 / 1280 / 5120), entrée 1 + entrée 2 | [Backtest_Paolo_Polarity_Triple.md](Backtest_Paolo_Polarity_Triple.md) |
 | Paolo MA Alignment | Système Alignement (alignement strict 80 / 320 / 1280 / 5120, ruban avec maintien) | [Backtest_Paolo_MA_Alignment.md](Backtest_Paolo_MA_Alignment.md) |

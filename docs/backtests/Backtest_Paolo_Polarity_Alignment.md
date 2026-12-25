@@ -59,6 +59,18 @@ This report covers the trading system displayed by the indicator: **POL1-A**, **
 
 POL1-A is the resumption of the long trend after a failed reversal; POL1-B is the return after a deep pullback once the long trend has been confirmed. Both are profitable; POL1-A earns about twice as much per trade. Only 6 POL1 trades in 16 years occurred with the MA1280 beyond the MA81920 (no statistical weight), hence the rule "no POL1 if the MA1280 is on the wrong side of the MA81920".
 
+### POL1-B exit option (v1.10)
+
+| Version | Total | Max drawdown | Losing years | R / trade |
+|---|---|---|---|---|
+| POL1-B, exit on polarity change | +64 R | 14.7 R | 8/18 | 0.14 |
+| POL1-B, exit on 1280/5120 crossover (`InpPOL1BExit = MA3MA4_CROSS`) | +122 R | 13.2 R | 3/18 | 0.34 |
+| POL1 (A + B on same slot, polarity exit) | +241 R | 19.3 R | 5/18 | — |
+| **POL1-A + POL1-B exit 1280/5120, separate slots** | **+299 R** | **19.0 R** | **2/18** | — |
+| Same setup with a single total position limit | +229 R | — | — | — |
+
+Exiting on the MA1280 / MA5120 crossover doubles POL1-B performance and stabilizes its return distribution; to enable it in the EA, set `InpPOL1BExit` to `MA3MA4_CROSS` (or `MA1280/MA5120 Cross`) and set `InpMaxOpenTrades` ≥ 2.
+
 ### Why the macro lock (gold M1, POL1 + POL2 with hybrid filter)
 
 **Results by age of the long trend at entry**
@@ -188,6 +200,18 @@ Ce rapport porte sur le système affiché par l'indicateur : **POL1-A**, **POL1-
 | POL1-B (MM5120 > MM1280 > MM81920 à l'achat) | 437 | +2 907 $ | 0,15 |
 
 POL1-A est la reprise de la tendance longue après un faux retournement ; POL1-B est le retour après un pullback profond, une fois la tendance longue confirmée. Les deux sont rentables ; POL1-A gagne environ deux fois plus par trade. Seuls 6 POL1 en 16 ans ont eu lieu avec la MM1280 au-delà de la MM81920 (aucun poids statistique), d'où la règle « pas de POL1 si la MM1280 est du mauvais côté de la MM81920 ».
+
+### Option de sortie POL1-B (v1.10)
+
+| Version | Total | Drawdown max | Années perdantes | R / trade |
+|---|---|---|---|---|
+| POL1-B, sortie au changement de polarité | +64 R | 14,7 R | 8/18 | 0,14 |
+| POL1-B, sortie au croisement 1280/5120 (`InpPOL1BExit = MA3MA4_CROSS`) | +122 R | 13,2 R | 3/18 | 0,34 |
+| POL1 (A + B sur le même emplacement, sortie polarité) | +241 R | 19,3 R | 5/18 | — |
+| **POL1-A + POL1-B sortie 1280/5120, emplacements séparés** | **+299 R** | **19,0 R** | **2/18** | — |
+| Même chose avec une seule position au total | +229 R | — | — | — |
+
+La sortie au croisement 1280/5120 double le résultat du POL1-B et le rend régulier ; pour l'utiliser dans l'EA, régler `InpPOL1BExit` sur le croisement et `InpMaxOpenTrades` ≥ 2.
 
 ### Pourquoi le verrou (or M1, POL1 + POL2 avec filtre hybride)
 

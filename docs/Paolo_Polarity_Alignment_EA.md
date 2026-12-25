@@ -30,7 +30,7 @@
 | `InpFilterMA`, `InpCloudMA` | 81920, 20480 | Macro trend filter and hybrid cloud |
 | `InpFilterMode` | AUTO | Macro Lock: `AUTO` (M1 only), `ON`, `OFF` |
 | `InpEnablePOL1A`, `InpEnablePOL1B`, `InpEnablePOL2` | true | Enable specific signal types |
-| `InpPOL1BExit` | Polarity | POL1-B exit mode: `Polarity` (default) or `MA1280/MA5120 Cross` |
+| `InpPOL1BExit` | Polarity | POL1-B exit mode: `POLARITY` (default, on polarity flip) or `MA3MA4_CROSS` (on MA1280/MA5120 crossover; doubles performance, see [POL1-B backtest](backtests/Backtest_Paolo_Polarity_Alignment.md#pol1-b-exit-option-v110)) |
 | `InpDirectionPOL` | Both | `Both`, `Buy only` (Investor mode), `Sell only` |
 | `InpMinSLPercent` | 0.15 | Minimum SL distance (% of entry price) |
 | `InpCloseOnPolarity` | false | System exits: close positions on polarity flip or POL1-B 1280/5120 crossover |
@@ -66,7 +66,7 @@
 | `InpFilterMA`, `InpCloudMA` | 81920, 20480 | Filtre macro et cloud hybride |
 | `InpFilterMode` | AUTO | Verrou macro : `AUTO` (M1 seul), `ON`, `OFF` |
 | `InpEnablePOL1A`, `InpEnablePOL1B`, `InpEnablePOL2` | true | Activation des types de signaux |
-| `InpPOL1BExit` | Polarité | Mode de sortie POL1-B : `Polarité` (défaut) ou `Croisement MM1280/MM5120` |
+| `InpPOL1BExit` | Polarité | Mode de sortie POL1-B : `POLARITY` (défaut, au flip de polarité) ou `MA3MA4_CROSS` (au croisement MM1280/MM5120 ; double le résultat, voir [backtest POL1-B](backtests/Backtest_Paolo_Polarity_Alignment.md#option-de-sortie-pol1-b-v110)) |
 | `InpDirectionPOL` | Les 2 sens | `Les 2 sens`, `Achat uniquement`, `Vente uniquement` |
 | `InpMinSLPercent` | 0.15 | Distance SL minimale (% du prix d'entrée) |
 | `InpCloseOnPolarity` | false | Clôtures du système (polarité, croisement 1280/5120 POL1-B) |
