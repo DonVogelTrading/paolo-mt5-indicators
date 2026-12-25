@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright "DonVogel Trading"
 #property link      "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version   "1.24"
+#property version   "1.25"
 #property indicator_separate_window
 
 #include <Paolo/MomentumExplosionEngine.mqh>
@@ -125,6 +125,7 @@ input ENUM_ME_HUD_FORMAT InpHUDFormat           = HUD_AUTO;     // Format du pan
 input bool               InpShowLiveR           = true;         // [✔] R en cours à côté du prix (affichage)
 input color              InpLiveRColor          = clrYellow;    // Couleur de l'étiquette du R en cours
 input int                InpLiveRFontSize       = 11;           // Taille de l'étiquette du R en cours
+input int                InpExitFontSize        = 11;           // Taille de l'étiquette de sortie (Sécurité / Trail / Stop)
 
 //+------------------------------------------------------------------+
 //| Indicator Buffers                                                |
@@ -548,13 +549,13 @@ void DrawExitCross(datetime t, double price, double rVal, string exitLabelTxt, d
 
    if(InpShowLabels)
    {
-      double priceLbl = price + 0.5 * avgH;
+      double priceLbl = price + 0.8 * avgH;
       ObjectDelete(0, nameLbl);
       if(ObjectCreate(0, nameLbl, OBJ_TEXT, 0, t, priceLbl))
       {
          ObjectSetString(0,  nameLbl, OBJPROP_TEXT, exitLabelTxt);
-         ObjectSetString(0,  nameLbl, OBJPROP_FONT, "Segoe UI Bold");
-         ObjectSetInteger(0, nameLbl, OBJPROP_FONTSIZE, InpLabelFontSize);
+         ObjectSetString(0,  nameLbl, OBJPROP_FONT, "Arial Black");
+         ObjectSetInteger(0, nameLbl, OBJPROP_FONTSIZE, InpExitFontSize);
          ObjectSetInteger(0, nameLbl, OBJPROP_COLOR, clr);
          ObjectSetInteger(0, nameLbl, OBJPROP_ANCHOR, ANCHOR_LEFT);
          ObjectSetInteger(0, nameLbl, OBJPROP_BACK, false);

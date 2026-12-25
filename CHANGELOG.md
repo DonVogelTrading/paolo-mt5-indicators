@@ -1,5 +1,12 @@
 # Changelog
 
+## Paolo Momentum Explosion 1.25 : étiquette de sortie plus grande (taille, police et dégagement)
+- **Indicateur Paolo Momentum Explosion (v1.25)** :
+  - **Nouvel input final (groupe 6)** : `InpExitFontSize` (défaut `11`) permettant de régler séparément la taille de l'étiquette de sortie (`Sécurité` / `Trail` / `Stop`).
+  - **Police typographique renforcée** : passage à la police `"Arial Black"` pour le libellé de sortie `nameLbl`.
+  - **Dégagement vertical accru** : décalage rehaussé à `price + 0.8 * avgH` (au lieu de `0.5 * avgH`) pour éviter tout chevauchement avec la croix de sortie.
+  - Préservation stricte de la taille `InpLabelFontSize` sur les autres étiquettes de signaux, stops et HUD.
+
 ## Paolo Momentum Explosion 1.24 : étiquette R en cours plus visible (couleur, taille et police)
 - **Indicateur Paolo Momentum Explosion (v1.24)** :
   - **Nouveaux inputs finaux (groupe 6)** :

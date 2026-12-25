@@ -130,6 +130,7 @@ L'indicateur propose un rendu visuel complet sur le graphique et en sous-fenêtr
 | `InpShowLiveR` | bool | `true` | Affiche l'étiquette dynamique du R en cours devant le prix |
 | `InpLiveRColor` | color | `clrYellow` | Couleur de l'étiquette du R en cours (clrNONE = couleur du signal) |
 | `InpLiveRFontSize` | int | `11` | Taille de police de l'étiquette du R en cours |
+| `InpExitFontSize` | int | `11` | Taille de police de l'étiquette de sortie |
 | `InpHUDLines` | int | `6` | Nombre de lignes du panneau HUD (1 à 6) |
 | `InpHUDFormat` | enum | `Auto` | Format du panneau : Auto (court si le graphique < 900 px), Complet, Court |
 
@@ -303,5 +304,6 @@ The indicator provides complete graphical rendering across subwindow ribbons and
 | `InpShowLiveR` | bool | `true` | Render floating live R tag ahead of price |
 | `InpLiveRColor` | color | `clrYellow` | Color of the live R tag (clrNONE = signal color) |
 | `InpLiveRFontSize` | int | `11` | Font size of the live R tag |
+| `InpExitFontSize` | int | `11` | Font size of the exit label |
 | `InpHUDLines` | int | `6` | Number of HUD panel lines (1 to 6) |
 | `InpHUDFormat` | enum | `Auto` | HUD panel format: Auto (compact if chart width < 900 px), Full, Compact |
