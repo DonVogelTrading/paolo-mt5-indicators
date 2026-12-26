@@ -1,5 +1,12 @@
 # Changelog
 
+## Paolo Momentum Explosion 1.26 : alerte de polarité
+- **Indicateur Paolo Momentum Explosion (v1.26)** :
+  - Nouvelle alerte quand la polarité change (MM20 au-dessus ou en dessous des MM 320/1280/5120), à la clôture de la bougie : pop-up et/ou push selon `InpAlerts` et `InpPush`.
+  - Information seulement : aucun signal, aucune flèche, aucun ordre.
+  - **Nouvel input final** `InpAlertPolarity` (défaut `true`), placé en fin de liste pour ne pas décaler l'appel de l'EA.
+  - Pas d'alerte sur l'historique ni au chargement du graphique.
+
 ## Paolo Momentum Explosion EA 1.20 : paramètres réorganisés
 - **EA Paolo Momentum Explosion (v1.20)** :
   - Le groupe 6 devient « Panneau & Affichage » (panneau, position, taille, fond, indicateur du testeur).

@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright "DonVogel Trading"
 #property link      "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version   "1.25"
+#property version   "1.26"
 #property indicator_separate_window
 
 #include <Paolo/MomentumExplosionEngine.mqh>
@@ -126,6 +126,7 @@ input bool               InpShowLiveR           = true;         // [✔] R en co
 input color              InpLiveRColor          = clrYellow;    // Couleur de l'étiquette du R en cours
 input int                InpLiveRFontSize       = 11;           // Taille de l'étiquette du R en cours
 input int                InpExitFontSize        = 11;           // Taille de l'étiquette de sortie (Sécurité / Trail / Stop)
+input bool               InpAlertPolarity       = true;         // [✔] Alerte au changement de polarité (info, aucun signal) / Polarity change alert
 
 //+------------------------------------------------------------------+
 //| Indicator Buffers                                                |
@@ -180,6 +181,7 @@ ME_DispState g_dispLastCur;
 datetime     g_lastClosedBarTime = 0;
 string       g_prefix            = "";
 datetime     g_lastAlertBar      = 0;
+datetime     g_lastPolAlertBar   = 0;
 bool         g_warnedHistory     = false;
 bool         g_origChartFg       = false;
 bool         g_chartFgModified   = false;
@@ -987,6 +989,7 @@ int OnCalculate(const int rates_total,
       }
 
       // Advance display-only Polarity and Macro Lock state
+      int prevPolState = g_dispClosed.polState;
       double polTop = MathMax(b.ma320, MathMax(b.ma1280, b.ma5120));
       double polBot = MathMin(b.ma320, MathMin(b.ma1280, b.ma5120));
 
@@ -1005,6 +1008,21 @@ int OnCalculate(const int rates_total,
             g_dispClosed.polState = -1;
             g_dispClosed.polSince = b.time;
          }
+      }
+
+      if(InpAlertPolarity && (InpAlerts || InpPush) && prev_calculated > 0
+         && prevPolState != 0 && g_dispClosed.polState != prevPolState
+         && b.time > g_lastPolAlertBar
+         && b.time >= TimeCurrent() - 3 * PeriodSeconds())
+      {
+         string polMsg = StringFormat("[Paolo Momentum Explosion] %s %s : polarité %s (MM20 %s des 320/1280/5120) @ %s – info, aucun signal",
+                                      _Symbol, EnumToString((ENUM_TIMEFRAMES)Period()),
+                                      (g_dispClosed.polState == 1 ? "ACHETEUSE" : "VENDEUSE"),
+                                      (g_dispClosed.polState == 1 ? "au-dessus" : "en dessous"),
+                                      DoubleToString(b.close, _Digits));
+         if(InpAlerts) Alert(polMsg);
+         if(InpPush)   SendNotification(polMsg);
+         g_lastPolAlertBar = b.time;
       }
 
       int curMacro = (b.ma5120 > b.ma81920) ? 1 : ((b.ma5120 < b.ma81920) ? -1 : 0);
