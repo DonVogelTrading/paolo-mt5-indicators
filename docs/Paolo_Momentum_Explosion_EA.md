@@ -47,14 +47,14 @@ Il gère les ordres en attente Stop (`BUY_STOP` / `SELL_STOP`), le dimensionneme
 | `InpRiskCounter` | 25.0 | Risque par trade en Contre-Tendance (plafonné à InpRiskTrend) |
 | `InpMaxSpreadPoints` | 0 | Spread maximal autorisé (points, 0 = illimité) |
 | `InpMaxDailyLoss` | 0.0 | Perte journalière maximale autorisée avant coupure du trading (0 = désactivé) |
-| `InpShowPanel` | `true` | Panneau télémétrique en commentaire sur le graphique |
-| `InpShowIndicator` | `true` | Afficher automatiquement l'indicateur dans le testeur de stratégie et sur le graphique |
-| `InpDebugExport` | `false` | Export de tous les trades et signaux vers `MomentumExplosion_signals.csv` |
+| `InpShowPanel` | `true` | Afficher le panneau télémétrique (texte en haut à droite par défaut) |
 | `InpPanelCorner` | `CORNER_RIGHT_UPPER` | Coin du panneau télémétrique (haut droite par défaut, sous le nom de l'EA) |
 | `InpPanelX` | `10` | Marge horizontale du panneau (pixels) |
 | `InpPanelY` | `28` | Marge verticale du panneau (pixels) |
 | `InpPanelFontSize` | `9` | Taille du texte du panneau |
 | `InpPanelBackground` | `false` | Fond sombre derrière le panneau (désactivé : texte seul, le graphique reste visible) |
+| `InpShowIndicator` | `true` | Afficher automatiquement l'indicateur dans le testeur de stratégie et sur le graphique |
+| `InpDebugExport` | `false` | Export de tous les trades et signaux vers `MomentumExplosion_signals.csv` |
 
 ---
 

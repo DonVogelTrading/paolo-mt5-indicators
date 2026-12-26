@@ -1,5 +1,12 @@
 # Changelog
 
+## Paolo Momentum Explosion EA 1.20 : paramètres réorganisés
+- **EA Paolo Momentum Explosion (v1.20)** :
+  - Le groupe 6 devient « Panneau & Affichage » (panneau, position, taille, fond, indicateur du testeur).
+  - Nouveau groupe 7 « Alertes & Export », placé en dernier : alertes sonores, notifications push, export CSV.
+  - Libellés corrigés : les options désactivées par défaut affichent « [ ] ».
+  - Aucun nom de paramètre ne change : les réglages existants sont conservés.
+
 ## Paolo Momentum Explosion EA 1.19 : panneau en texte seul
 - **EA Paolo Momentum Explosion (v1.19)** :
   - Panneau en texte seul par défaut, sans fond, pour ne pas masquer le graphique ; **nouvel input final** `InpPanelBackground` (défaut `false`) pour remettre le fond sombre.

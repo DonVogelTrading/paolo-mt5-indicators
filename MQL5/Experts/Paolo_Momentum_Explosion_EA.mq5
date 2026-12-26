@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright "DonVogel Trading"
 #property link      "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version   "1.19"
+#property version   "1.20"
 #property tester_indicator "Paolo_Momentum_Explosion.ex5"
 
 #include <Trade/Trade.mqh>
@@ -78,17 +78,19 @@ input group "=== 5. Sécurités & Garde-fous / Safeguards ==="
 input int                InpMaxSpreadPoints     = 0;            // Spread max autorisé (points, 0 = désactivé) / Max spread
 input double             InpMaxDailyLoss        = 0.0;          // Perte max par jour (0 = désactivé) / Max daily loss
 
-input group "=== 6. Affichage & Alertes / Telemetry & Alerts ==="
-input bool               InpShowPanel           = true;         // [✔] Afficher panneau Commentaire / Show Comment HUD
-input bool               InpShowIndicator       = true;         // [✔] Afficher indicateur dans le testeur / Show indicator in tester
-input bool               InpAlerts              = false;        // [✔] Alertes sonores & pop-up / Sound & popup alerts
-input bool               InpPush                = false;        // Notifications push mobiles / Mobile push notifications
-input bool               InpDebugExport         = false;        // Exporter signaux vers CSV / Export signals to CSV
+input group "=== 6. Panneau & Affichage / Panel & Display ==="
+input bool               InpShowPanel           = true;         // [✔] Afficher le panneau / Show panel
 input ENUM_BASE_CORNER   InpPanelCorner         = CORNER_RIGHT_UPPER; // Coin du panneau / Panel corner
 input int                InpPanelX              = 10;           // Marge horizontale du panneau (px) / Panel X margin
 input int                InpPanelY              = 28;           // Marge verticale du panneau (px) / Panel Y margin
 input int                InpPanelFontSize       = 9;            // Taille du texte du panneau / Panel font size
-input bool               InpPanelBackground     = false;        // Fond sombre derrière le panneau / Panel background
+input bool               InpPanelBackground     = false;        // [ ] Fond sombre derrière le panneau / Panel background
+input bool               InpShowIndicator       = true;         // [✔] Afficher indicateur dans le testeur / Show indicator in tester
+
+input group "=== 7. Alertes & Export / Alerts & Export ==="
+input bool               InpAlerts              = false;        // [ ] Alertes sonores & pop-up / Sound & popup alerts
+input bool               InpPush                = false;        // [ ] Notifications push mobiles / Mobile push notifications
+input bool               InpDebugExport         = false;        // [ ] Exporter signaux vers CSV / Export signals to CSV
 
 //+------------------------------------------------------------------+
 //| Globals                                                          |
