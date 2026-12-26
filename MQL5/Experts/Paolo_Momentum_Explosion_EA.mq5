@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright "DonVogel Trading"
 #property link      "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version   "1.18"
+#property version   "1.19"
 #property tester_indicator "Paolo_Momentum_Explosion.ex5"
 
 #include <Trade/Trade.mqh>
@@ -88,6 +88,7 @@ input ENUM_BASE_CORNER   InpPanelCorner         = CORNER_RIGHT_UPPER; // Coin du
 input int                InpPanelX              = 10;           // Marge horizontale du panneau (px) / Panel X margin
 input int                InpPanelY              = 28;           // Marge verticale du panneau (px) / Panel Y margin
 input int                InpPanelFontSize       = 9;            // Taille du texte du panneau / Panel font size
+input bool               InpPanelBackground     = false;        // Fond sombre derrière le panneau / Panel background
 
 //+------------------------------------------------------------------+
 //| Globals                                                          |
@@ -1384,24 +1385,30 @@ void ShowPanel(const string text)
    bool lower = (InpPanelCorner == CORNER_LEFT_LOWER  || InpPanelCorner == CORNER_RIGHT_LOWER);
 
    string bg = ME_PNL_PREFIX + "BG";
-   if(ObjectFind(0, bg) < 0)
+   if(InpPanelBackground)
    {
-      ObjectCreate(0, bg, OBJ_RECTANGLE_LABEL, 0, 0, 0);
-      ObjectSetInteger(0, bg, OBJPROP_BORDER_TYPE, BORDER_FLAT);
-      ObjectSetInteger(0, bg, OBJPROP_SELECTABLE, false);
-      ObjectSetInteger(0, bg, OBJPROP_HIDDEN, true);
-      ObjectSetInteger(0, bg, OBJPROP_BACK, false);
+      if(ObjectFind(0, bg) < 0)
+      {
+         ObjectCreate(0, bg, OBJ_RECTANGLE_LABEL, 0, 0, 0);
+         ObjectSetInteger(0, bg, OBJPROP_BORDER_TYPE, BORDER_FLAT);
+         ObjectSetInteger(0, bg, OBJPROP_SELECTABLE, false);
+         ObjectSetInteger(0, bg, OBJPROP_HIDDEN, true);
+         ObjectSetInteger(0, bg, OBJPROP_BACK, false);
+      }
+      ObjectSetInteger(0, bg, OBJPROP_CORNER, InpPanelCorner);
+      ObjectSetInteger(0, bg, OBJPROP_XDISTANCE, right ? InpPanelX + width : InpPanelX);
+      ObjectSetInteger(0, bg, OBJPROP_YDISTANCE, lower ? InpPanelY + height : InpPanelY);
+      ObjectSetInteger(0, bg, OBJPROP_XSIZE, width);
+      ObjectSetInteger(0, bg, OBJPROP_YSIZE, height);
+      ObjectSetInteger(0, bg, OBJPROP_BGCOLOR, C'14,14,18');
+      ObjectSetInteger(0, bg, OBJPROP_COLOR, C'40,40,50');
    }
-   ObjectSetInteger(0, bg, OBJPROP_CORNER, InpPanelCorner);
-   ObjectSetInteger(0, bg, OBJPROP_XDISTANCE, right ? InpPanelX + width : InpPanelX);
-   ObjectSetInteger(0, bg, OBJPROP_YDISTANCE, lower ? InpPanelY + height : InpPanelY);
-   ObjectSetInteger(0, bg, OBJPROP_XSIZE, width);
-   ObjectSetInteger(0, bg, OBJPROP_YSIZE, height);
-   ObjectSetInteger(0, bg, OBJPROP_BGCOLOR, C'14,14,18');
-   ObjectSetInteger(0, bg, OBJPROP_COLOR, C'40,40,50');
+   else if(ObjectFind(0, bg) >= 0)
+      ObjectDelete(0, bg);
 
    for(int i = 0; i < n; i++)
    {
+      if(StringLen(lines[i]) > 63) lines[i] = StringSubstr(lines[i], 0, 63);
       string nm = ME_PNL_PREFIX + "L" + IntegerToString(i);
       if(ObjectFind(0, nm) < 0)
       {
@@ -1519,7 +1526,8 @@ void UpdateHUD()
    double dailyPL   = -dailyLoss;
 
    string panel = StringFormat(
-      "=== Paolo Momentum Explosion EA (%s | %s - Moteur %s) ===\n"
+      "=== Paolo Momentum Explosion EA ===\n"
+      "%s | %s | Moteur %s\n"
       "Fond : %s | Structure : %s (Cycle #%d)\n"
       "Paires actives : %s\n"
       "État : %s\n"

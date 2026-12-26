@@ -1,5 +1,11 @@
 # Changelog
 
+## Paolo Momentum Explosion EA 1.19 : panneau en texte seul
+- **EA Paolo Momentum Explosion (v1.19)** :
+  - Panneau en texte seul par défaut, sans fond, pour ne pas masquer le graphique ; **nouvel input final** `InpPanelBackground` (défaut `false`) pour remettre le fond sombre.
+  - Titre du panneau sur deux lignes (le mode et le moteur passent en ligne 2) : les étiquettes MT5 sont limitées à 63 caractères, la ligne était coupée.
+  - Garde-fou : toute ligne de plus de 63 caractères est tronquée proprement.
+
 ## Paolo Momentum Explosion EA 1.18 : panneau déplaçable
 - **EA Paolo Momentum Explosion (v1.18)** :
   - Le panneau télémétrique n'utilise plus `Comment()` (toujours en haut à gauche, caché par le LiveStream ProfitHUD) : il est dessiné en objets graphiques (`ME_PNL_*`) sur un fond sombre.
