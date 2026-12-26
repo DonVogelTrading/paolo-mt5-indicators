@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright "DonVogel Trading"
 #property link      "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version   "1.17"
+#property version   "1.18"
 #property tester_indicator "Paolo_Momentum_Explosion.ex5"
 
 #include <Trade/Trade.mqh>
@@ -84,6 +84,10 @@ input bool               InpShowIndicator       = true;         // [✔] Affiche
 input bool               InpAlerts              = false;        // [✔] Alertes sonores & pop-up / Sound & popup alerts
 input bool               InpPush                = false;        // Notifications push mobiles / Mobile push notifications
 input bool               InpDebugExport         = false;        // Exporter signaux vers CSV / Export signals to CSV
+input ENUM_BASE_CORNER   InpPanelCorner         = CORNER_RIGHT_UPPER; // Coin du panneau / Panel corner
+input int                InpPanelX              = 10;           // Marge horizontale du panneau (px) / Panel X margin
+input int                InpPanelY              = 28;           // Marge verticale du panneau (px) / Panel Y margin
+input int                InpPanelFontSize       = 9;            // Taille du texte du panneau / Panel font size
 
 //+------------------------------------------------------------------+
 //| Globals                                                          |
@@ -295,7 +299,7 @@ void OnDeinit(const int reason)
    if(h_sSlow   != INVALID_HANDLE) IndicatorRelease(h_sSlow);
    if(h_indicator != INVALID_HANDLE) IndicatorRelease(h_indicator);
 
-   Comment("");
+   ClearPanel();
 }
 
 //+------------------------------------------------------------------+
@@ -1343,19 +1347,97 @@ void OnTick()
 }
 
 //+------------------------------------------------------------------+
+//| Panneau en objets graphiques (remplace Comment)                  |
+//+------------------------------------------------------------------+
+#define ME_PNL_PREFIX "ME_PNL_"
+int g_panelLines = 0;
+
+void ClearPanel()
+{
+   ObjectsDeleteAll(0, ME_PNL_PREFIX);
+   g_panelLines = 0;
+   Comment("");
+}
+
+void ShowPanel(const string text)
+{
+   string lines[];
+   int n = StringSplit(text, '\n', lines);
+   while(n > 0 && lines[n - 1] == "") n--;
+   if(n <= 0) { ClearPanel(); return; }
+
+   int fs = (InpPanelFontSize < 6) ? 6 : InpPanelFontSize;
+   int lineH = (int)MathRound(fs * 1.8);
+   int pad = 6;
+   TextSetFont("Consolas", -fs * 10);
+   int maxW = 0;
+   for(int i = 0; i < n; i++)
+   {
+      uint w = 0, h = 0;
+      TextGetSize(lines[i], w, h);
+      if((int)w > maxW) maxW = (int)w;
+   }
+   int width  = (int)MathRound(maxW * 1.1) + 2 * pad;
+   int height = n * lineH + 2 * pad;
+
+   bool right = (InpPanelCorner == CORNER_RIGHT_UPPER || InpPanelCorner == CORNER_RIGHT_LOWER);
+   bool lower = (InpPanelCorner == CORNER_LEFT_LOWER  || InpPanelCorner == CORNER_RIGHT_LOWER);
+
+   string bg = ME_PNL_PREFIX + "BG";
+   if(ObjectFind(0, bg) < 0)
+   {
+      ObjectCreate(0, bg, OBJ_RECTANGLE_LABEL, 0, 0, 0);
+      ObjectSetInteger(0, bg, OBJPROP_BORDER_TYPE, BORDER_FLAT);
+      ObjectSetInteger(0, bg, OBJPROP_SELECTABLE, false);
+      ObjectSetInteger(0, bg, OBJPROP_HIDDEN, true);
+      ObjectSetInteger(0, bg, OBJPROP_BACK, false);
+   }
+   ObjectSetInteger(0, bg, OBJPROP_CORNER, InpPanelCorner);
+   ObjectSetInteger(0, bg, OBJPROP_XDISTANCE, right ? InpPanelX + width : InpPanelX);
+   ObjectSetInteger(0, bg, OBJPROP_YDISTANCE, lower ? InpPanelY + height : InpPanelY);
+   ObjectSetInteger(0, bg, OBJPROP_XSIZE, width);
+   ObjectSetInteger(0, bg, OBJPROP_YSIZE, height);
+   ObjectSetInteger(0, bg, OBJPROP_BGCOLOR, C'14,14,18');
+   ObjectSetInteger(0, bg, OBJPROP_COLOR, C'40,40,50');
+
+   for(int i = 0; i < n; i++)
+   {
+      string nm = ME_PNL_PREFIX + "L" + IntegerToString(i);
+      if(ObjectFind(0, nm) < 0)
+      {
+         ObjectCreate(0, nm, OBJ_LABEL, 0, 0, 0);
+         ObjectSetInteger(0, nm, OBJPROP_SELECTABLE, false);
+         ObjectSetInteger(0, nm, OBJPROP_HIDDEN, true);
+         ObjectSetInteger(0, nm, OBJPROP_BACK, false);
+         ObjectSetString(0, nm, OBJPROP_FONT, "Consolas");
+      }
+      ObjectSetInteger(0, nm, OBJPROP_CORNER, InpPanelCorner);
+      ObjectSetInteger(0, nm, OBJPROP_ANCHOR, right ? ANCHOR_RIGHT_UPPER : ANCHOR_LEFT_UPPER);
+      ObjectSetInteger(0, nm, OBJPROP_XDISTANCE, InpPanelX + pad);
+      ObjectSetInteger(0, nm, OBJPROP_YDISTANCE, lower ? InpPanelY + height - pad - i * lineH : InpPanelY + pad + i * lineH);
+      ObjectSetInteger(0, nm, OBJPROP_FONTSIZE, fs);
+      ObjectSetInteger(0, nm, OBJPROP_COLOR, (i == 0) ? clrGold : clrWhite);
+      ObjectSetString(0, nm, OBJPROP_TEXT, (lines[i] == "") ? " " : lines[i]);
+   }
+   for(int j = n; j < g_panelLines; j++)
+      ObjectDelete(0, ME_PNL_PREFIX + "L" + IntegerToString(j));
+   g_panelLines = n;
+}
+
+//+------------------------------------------------------------------+
 //| Comment HUD Display                                              |
 //+------------------------------------------------------------------+
 void UpdateHUD()
 {
    if(!InpShowPanel)
    {
-      Comment("");
+      ClearPanel();
       return;
    }
 
    if(!g_stateReady)
    {
-      Comment("=== Paolo Momentum Explosion EA ===\nInitialisation de l'historique…");
+      ShowPanel("=== Paolo Momentum Explosion EA ===\nInitialisation de l'historique…");
       return;
    }
 
@@ -1451,7 +1533,7 @@ void UpdateHUD()
       dailyPL, (InpMaxDailyLoss > 0.0 ? StringFormat("| Max perte: %.2f", InpMaxDailyLoss) : "")
    );
 
-   Comment(panel);
+   ShowPanel(panel);
 }
 
 //+------------------------------------------------------------------+

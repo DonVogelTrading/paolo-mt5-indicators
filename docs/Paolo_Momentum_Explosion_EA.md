@@ -50,6 +50,10 @@ Il gère les ordres en attente Stop (`BUY_STOP` / `SELL_STOP`), le dimensionneme
 | `InpShowPanel` | `true` | Panneau télémétrique en commentaire sur le graphique |
 | `InpShowIndicator` | `true` | Afficher automatiquement l'indicateur dans le testeur de stratégie et sur le graphique |
 | `InpDebugExport` | `false` | Export de tous les trades et signaux vers `MomentumExplosion_signals.csv` |
+| `InpPanelCorner` | `CORNER_RIGHT_UPPER` | Coin du panneau télémétrique (haut droite par défaut, sous le nom de l'EA) |
+| `InpPanelX` | `10` | Marge horizontale du panneau (pixels) |
+| `InpPanelY` | `28` | Marge verticale du panneau (pixels) |
+| `InpPanelFontSize` | `9` | Taille du texte du panneau |
 
 ---
 
@@ -84,6 +88,7 @@ It manages pending stop orders, asymmetric risk sizing (Trend vs Counter-trend),
 - **Multi-Position Capability**: Clean handling of single-position mode (`ME_STOP_1280` / `ME_STOP_MID`) and multi-position cycle mode (`ME_STOP_5120` up to `InpMaxOpenTrades`).
 - **Safety Exits**: Immediate closure when the intermediate safety moving average crossover occurs against the open trade.
 - **CSV Logging**: Real-time signal and trade telemetry exported to `MomentumExplosion_signals.csv`.
+- **Movable telemetry panel (v1.18)**: drawn with chart objects on a dark card instead of `Comment()`; top-right corner by default, just below the EA name. Inputs `InpPanelCorner`, `InpPanelX`, `InpPanelY`, `InpPanelFontSize` move it anywhere (for example away from the LiveStream ProfitHUD).
 
 ---
 

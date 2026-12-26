@@ -1,5 +1,12 @@
 # Changelog
 
+## Paolo Momentum Explosion EA 1.18 : panneau déplaçable
+- **EA Paolo Momentum Explosion (v1.18)** :
+  - Le panneau télémétrique n'utilise plus `Comment()` (toujours en haut à gauche, caché par le LiveStream ProfitHUD) : il est dessiné en objets graphiques (`ME_PNL_*`) sur un fond sombre.
+  - Position par défaut : haut droite, juste sous le nom de l'EA.
+  - **Nouveaux inputs finaux (groupe 6)** : `InpPanelCorner`, `InpPanelX`, `InpPanelY`, `InpPanelFontSize`.
+  - Les objets sont supprimés au retrait de l'EA.
+
 ## Paolo Momentum Explosion 1.25 : étiquette de sortie plus grande (taille, police et dégagement)
 - **Indicateur Paolo Momentum Explosion (v1.25)** :
   - **Nouvel input final (groupe 6)** : `InpExitFontSize` (défaut `11`) permettant de régler séparément la taille de l'étiquette de sortie (`Sécurité` / `Trail` / `Stop`).
