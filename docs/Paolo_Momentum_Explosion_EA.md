@@ -60,6 +60,14 @@ Il gère les ordres en attente Stop (`BUY_STOP` / `SELL_STOP`), le dimensionneme
 
 ---
 
+### Périmètre de l'EA et Magic Number
+1. **Périmètre** : L'EA ne gère que les positions et ordres dont le symbole est celui du graphique ET dont le magic number est `InpMagicNumber`. Les positions sur d'autres symboles et les trades manuels (magic 0) ne sont jamais modifiés ni fermés.
+2. **Perte journalière (`InpMaxDailyLoss`)** : Calcul net = profits/pertes des trades fermés depuis minuit (heure du serveur du courtier), commissions et swaps inclus, + profit latent de la position en cours, uniquement pour ce symbole et ce magic number. Quand la limite est atteinte, l'EA n'ouvre plus de nouvelle position jusqu'au lendemain ; il ne ferme pas la position en cours, qui reste gérée par le stop, le trailing et la sécurité. Un message est écrit dans le journal Experts (et une notification push si activée).
+3. **Limites du compte** : L'EA ne surveille pas les limites globales du compte (par exemple les règles de perte journalière et totale d'une prop firm comme FTMO), qui additionnent tous les trades de tous les symboles, manuels compris. C'est au trader de les suivre.
+4. **Bonnes pratiques** : Une seule instance de l'EA par symbole ; un magic number différent pour chaque symbole tradé (par exemple 20261224 pour BTCUSD, 20261225 pour XAUUSD) afin de distinguer les historiques.
+
+---
+
 <a name="english"></a>
 ## 🇬🇧 English
 
@@ -76,3 +84,11 @@ It manages pending stop orders, asymmetric risk sizing (Trend vs Counter-trend),
 - **Multi-Position Capability**: Clean handling of single-position mode (`ME_STOP_1280` / `ME_STOP_MID`) and multi-position cycle mode (`ME_STOP_5120` up to `InpMaxOpenTrades`).
 - **Safety Exits**: Immediate closure when the intermediate safety moving average crossover occurs against the open trade.
 - **CSV Logging**: Real-time signal and trade telemetry exported to `MomentumExplosion_signals.csv`.
+
+---
+
+### EA Scope and Magic Number
+1. **Scope**: The EA only manages positions and orders matching the chart symbol AND whose magic number is `InpMagicNumber`. Positions on other symbols and manual trades (magic 0) are never modified or closed.
+2. **Daily Loss (`InpMaxDailyLoss`)**: Net calculation = profit/loss of closed trades since broker server midnight (commissions and swaps included) + floating profit/loss of the current position, strictly for this symbol and magic number. When the limit is reached, the EA stops opening new positions until the next day; it does not close the open position, which remains managed by its stop loss, trailing stop, and safety exit. A message is logged to the Experts journal (and a push notification is sent if enabled).
+3. **Account Limits**: The EA does not monitor global account limits (such as daily or max drawdown rules of prop firms like FTMO), which aggregate all trades across all symbols, including manual trades. It is up to the trader to track them.
+4. **Best Practices**: Run only one instance of the EA per symbol; use a different magic number for each traded symbol (for example 20261224 for BTCUSD, 20261225 for XAUUSD) to keep trade histories distinct.
