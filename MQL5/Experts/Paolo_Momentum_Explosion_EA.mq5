@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright "DonVogel Trading"
 #property link      "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version   "1.21"
+#property version   "1.22"
 #property tester_indicator "Paolo_Momentum_Explosion.ex5"
 
 #include <Trade/Trade.mqh>
@@ -125,6 +125,8 @@ datetime          g_lastDailyLossAlertDay = 0;
 datetime          g_lastSpreadWarnBar    = 0;
 datetime          g_lastOrderErrorBar    = 0;
 datetime          g_lastSlipWarnBar      = 0;
+datetime          g_lastArmDiagBar       = 0;
+int               g_lastAlgoState        = -1;
 int               g_debugFileHandle      = INVALID_HANDLE;
 
 // Position tracking struct for EA
@@ -151,6 +153,7 @@ datetime          g_lastCloseRetryWarnBar = 0;
 //+------------------------------------------------------------------+
 //| Forward Declarations                                             |
 //+------------------------------------------------------------------+
+bool     IsAlgoTradingAllowed();
 int      CountEAPositions();
 bool     RebuildHistory();
 void     InitStartupPositions();
@@ -303,6 +306,14 @@ void OnDeinit(const int reason)
    if(h_indicator != INVALID_HANDLE) IndicatorRelease(h_indicator);
 
    ClearPanel();
+}
+
+//+------------------------------------------------------------------+
+//| Check if automated trading is allowed by terminal and EA         |
+//+------------------------------------------------------------------+
+bool IsAlgoTradingAllowed()
+{
+   return (TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) != 0 && MQLInfoInteger(MQL_TRADE_ALLOWED) != 0);
 }
 
 //+------------------------------------------------------------------+
@@ -909,7 +920,18 @@ void HandleArmedSignal(const ME_Events &ev)
       slPrice = NormalizeDouble(targetPrice - (double)ev.armedDir * minDist, _Digits);
 
    double lotSize = ComputeLotSize(targetPrice, slPrice, ev.armedType, isAddOrder);
-   if(lotSize <= 0.0) return;
+   if(lotSize <= 0.0)
+   {
+      datetime curBar = iTime(_Symbol, _Period, 0);
+      if(curBar != g_lastArmDiagBar)
+      {
+         string msg = "[ME EA] Signal armé mais ordre non posé : lot calculé = 0 (vérifier tick value / risque)";
+         Print(msg);
+         SendEANotification(msg);
+         g_lastArmDiagBar = curBar;
+      }
+      return;
+   }
 
    // Check if price already crossed stop loss
    bool beyondSL = (ev.armedDir == 1) ? (bid <= slPrice) : (ask >= slPrice);
@@ -948,7 +970,18 @@ void HandleArmedSignal(const ME_Events &ev)
 
       // Recalculer le lot avec le vrai prix d'entrée marché pour respecter le risque cible
       lotSize = ComputeLotSize(curMarket, slPrice, ev.armedType, isAddOrder);
-      if(lotSize <= 0.0) return;
+      if(lotSize <= 0.0)
+      {
+         datetime curBar = iTime(_Symbol, _Period, 0);
+         if(curBar != g_lastArmDiagBar)
+         {
+            string msg = "[ME EA] Signal armé mais ordre non posé : lot calculé = 0 (vérifier tick value / risque)";
+            Print(msg);
+            SendEANotification(msg);
+            g_lastArmDiagBar = curBar;
+         }
+         return;
+      }
 
       CancelPendingOrders();
       bool ok = (ev.armedDir == 1) ? m_trade.Buy(lotSize, _Symbol, ask, slPrice, 0.0, expectedComment)
@@ -1299,6 +1332,23 @@ void OnTick()
 {
    CheckOpenPositionsClosures();
 
+   bool algoAllowed = IsAlgoTradingAllowed();
+   int curAlgoState = algoAllowed ? 1 : 0;
+   if(curAlgoState != g_lastAlgoState)
+   {
+      if(!algoAllowed)
+      {
+         Print("[ME EA] ATTENTION : trading algo désactivé, aucun ordre ne peut être passé");
+         SendEANotification("[ME EA] ATTENTION : trading algo désactivé, aucun ordre ne peut être passé");
+      }
+      else if(g_lastAlgoState != -1)
+      {
+         Print("[ME EA] Trading algo réactivé");
+         SendEANotification("[ME EA] Trading algo réactivé");
+      }
+      g_lastAlgoState = curAlgoState;
+   }
+
    if(!g_stateReady)
    {
       int totalBars = iBars(_Symbol, _Period);
@@ -1521,23 +1571,44 @@ void UpdateHUD()
       int sigType = (g_state.sigAlign == g_state.bgTrend && g_state.bgTrend != 0) ? ME_SIG_TREND : ME_SIG_COUNTER;
       bool isNextAdd = (InpMode == ME_MODE_PYRAMID && g_state.posCount > 0);
       double proposedLot = ComputeLotSize(g_state.level, g_state.level * 0.99, sigType, isNextAdd);
-      double baseRisk = (sigType == ME_SIG_TREND) ? InpRiskTrend : g_effectiveRiskCounter;
-      if(isNextAdd)
+
+      bool hasPendingOrder = false;
+      for(int o = OrdersTotal() - 1; o >= 0; o--)
       {
-         double rFactor = InpPyramidRiskFactor;
-         if(rFactor < 0.1) rFactor = 0.1;
-         if(rFactor > 1.0) rFactor = 1.0;
-         baseRisk *= rFactor;
+         if(m_ord.SelectByIndex(o))
+         {
+            if(m_ord.Symbol() == _Symbol && m_ord.Magic() == InpMagicNumber)
+            {
+               hasPendingOrder = true;
+               break;
+            }
+         }
       }
-      double riskAmount = (InpRiskMode == RISK_FIXED_AMOUNT) ? baseRisk
-                                                             : (AccountInfoDouble(ACCOUNT_BALANCE) * (baseRisk / 100.0));
-      string addLabel = isNextAdd ? " [AJOUT PYR]" : "";
-      stateDesc = StringFormat("ARMÉ%s %s %s si cassure %s | Lot prévu: %.2f (Risque: %.2f)",
-                               addLabel,
-                               (sigType == ME_SIG_TREND ? "TREND" : "COUNTER"),
-                               (g_state.sigAlign == 1 ? "ACHAT" : "VENTE"),
-                               DoubleToString(g_state.level, _Digits),
-                               proposedLot, riskAmount);
+
+      bool isPullback = false;
+      if(InpEntryMode == ME_ENTRY_5MA)
+      {
+         double fBuf[1], sBuf[1];
+         if(CopyBuffer(h_maFast, 0, 1, 1, fBuf) == 1 && CopyBuffer(h_ma20, 0, 1, 1, sBuf) == 1)
+            isPullback = (((fBuf[0] - sBuf[0]) * (double)g_state.sigAlign) <= 0.0);
+      }
+      else
+      {
+         double fBuf[1], sBuf[1];
+         if(CopyBuffer(h_ma20, 0, 1, 1, fBuf) == 1 && CopyBuffer(h_ma80, 0, 1, 1, sBuf) == 1)
+            isPullback = (((fBuf[0] - sBuf[0]) * (double)g_state.sigAlign) <= 0.0);
+      }
+
+      string typeStr = (sigType == ME_SIG_TREND) ? "TREND" : "COUNTER";
+      string dirStr  = (g_state.sigAlign == 1) ? "ACHAT" : "VENTE";
+      string lvlStr  = DoubleToString(g_state.level, _Digits);
+
+      if(hasPendingOrder)
+         stateDesc = StringFormat("ARMÉ %s %s : ordre STOP posé @ %s | Lot: %.2f", typeStr, dirStr, lvlStr, proposedLot);
+      else if(isPullback)
+         stateDesc = StringFormat("PULLBACK %s %s | niveau %s (ordre après MM rapide)", typeStr, dirStr, lvlStr);
+      else
+         stateDesc = StringFormat("ARMÉ %s %s @ %s : ordre NON posé (voir Experts)", typeStr, dirStr, lvlStr);
    }
    else if(g_state.sigAlign != 0)
    {
@@ -1572,7 +1643,10 @@ void UpdateHUD()
    string panel = StringFormat(
       "=== Paolo Momentum Explosion EA ===\n"
       "%s | %s | Moteur %s\n"
+      "%s"
       "Fond : %s | Structure : %s (Cycle #%d)\n"
+      modeStr, entryLabel, ME_ENGINE_VERSION,
+      (!IsAlgoTradingAllowed() ? "!! TRADING ALGO DESACTIVE (bouton Trading Algo) !!\n" : ""),
       "Paires actives : %s\n"
       "État : %s\n"
       "Ordres en attente : %d | Positions : %d (P&L latente : %.2f)\n"
