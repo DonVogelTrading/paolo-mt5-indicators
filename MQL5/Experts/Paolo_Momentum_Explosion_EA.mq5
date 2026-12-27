@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright "DonVogel Trading"
 #property link      "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version   "1.22"
+#property version   "1.23"
 #property tester_indicator "Paolo_Momentum_Explosion.ex5"
 
 #include <Trade/Trade.mqh>
@@ -44,6 +44,7 @@ input int                InpMA20480             = 20480;        // MM Fond Optio
 input int                InpMA81920             = 81920;        // MM Fond / Background MA 2 (81920)
 input ENUM_MA_METHOD     InpMAMethod            = MODE_SMA;     // Méthode MM / MA Method
 input ENUM_APPLIED_PRICE InpPrice               = PRICE_CLOSE;  // Prix appliqué / Applied Price
+input ENUM_TIMEFRAMES    InpWorkTF              = PERIOD_M1;    // Unité de travail (calculs EA) / Working timeframe
 
 input group "=== 2. Stratégie & Tendance / Strategy & Trend ==="
 input ENUM_ME_ENTRY      InpEntryMode           = ME_ENTRY_5MA; // Mode d'entrée du signal / Signal Entry Mode
@@ -118,6 +119,7 @@ int               h_indicator = INVALID_HANDLE;
 ME_Params         g_params;
 ME_State          g_state;
 double            g_effectiveRiskCounter = 25.0;
+ENUM_TIMEFRAMES   g_tf                   = PERIOD_M1;
 
 bool              g_stateReady           = false;
 datetime          g_lastProcessedBarTime = 0;
@@ -153,6 +155,7 @@ datetime          g_lastCloseRetryWarnBar = 0;
 //+------------------------------------------------------------------+
 //| Forward Declarations                                             |
 //+------------------------------------------------------------------+
+string   TfName(ENUM_TIMEFRAMES tf);
 bool     IsAlgoTradingAllowed();
 int      CountEAPositions();
 bool     RebuildHistory();
@@ -179,10 +182,23 @@ void     ExportSignalEA(const string action, datetime t, int dir, string sigType
 void     SendEANotification(const string text);
 
 //+------------------------------------------------------------------+
+//| Return timeframe name without PERIOD_ prefix                     |
+//+------------------------------------------------------------------+
+string TfName(ENUM_TIMEFRAMES tf)
+{
+   string str = EnumToString(tf);
+   if(StringFind(str, "PERIOD_") == 0)
+      return StringSubstr(str, 7);
+   return str;
+}
+
+//+------------------------------------------------------------------+
 //| Expert initialization function                                   |
 //+------------------------------------------------------------------+
 int OnInit()
 {
+   g_tf = (InpWorkTF == PERIOD_CURRENT) ? (ENUM_TIMEFRAMES)_Period : InpWorkTF;
+
    m_trade.SetExpertMagicNumber(InpMagicNumber);
    m_trade.SetTypeFillingBySymbol(_Symbol);
 
@@ -216,22 +232,22 @@ int OnInit()
 
    ZeroMemory(g_state);
 
-   h_maFast  = iMA(_Symbol, _Period, InpMAFast,  0, InpMAMethod, InpPrice);
-   h_ma20    = iMA(_Symbol, _Period, InpMA20,    0, InpMAMethod, InpPrice);
-   h_ma80    = iMA(_Symbol, _Period, InpMA80,    0, InpMAMethod, InpPrice);
-   h_ma320   = iMA(_Symbol, _Period, InpMA320,   0, InpMAMethod, InpPrice);
-   h_ma1280  = iMA(_Symbol, _Period, InpMA1280,  0, InpMAMethod, InpPrice);
-   h_ma5120  = iMA(_Symbol, _Period, InpMA5120,  0, InpMAMethod, InpPrice);
-   h_ma81920 = iMA(_Symbol, _Period, InpMA81920, 0, InpMAMethod, InpPrice);
+   h_maFast  = iMA(_Symbol, g_tf, InpMAFast,  0, InpMAMethod, InpPrice);
+   h_ma20    = iMA(_Symbol, g_tf, InpMA20,    0, InpMAMethod, InpPrice);
+   h_ma80    = iMA(_Symbol, g_tf, InpMA80,    0, InpMAMethod, InpPrice);
+   h_ma320   = iMA(_Symbol, g_tf, InpMA320,   0, InpMAMethod, InpPrice);
+   h_ma1280  = iMA(_Symbol, g_tf, InpMA1280,  0, InpMAMethod, InpPrice);
+   h_ma5120  = iMA(_Symbol, g_tf, InpMA5120,  0, InpMAMethod, InpPrice);
+   h_ma81920 = iMA(_Symbol, g_tf, InpMA81920, 0, InpMAMethod, InpPrice);
    if(InpUse20480)
-      h_ma20480 = iMA(_Symbol, _Period, InpMA20480, 0, InpMAMethod, InpPrice);
+      h_ma20480 = iMA(_Symbol, g_tf, InpMA20480, 0, InpMAMethod, InpPrice);
 
    if(!InpAutoPairs)
    {
-      h_tFast = iMA(_Symbol, _Period, InpTrailFast, 0, InpMAMethod, InpPrice);
-      h_tSlow = iMA(_Symbol, _Period, InpTrailSlow, 0, InpMAMethod, InpPrice);
-      h_sFast = iMA(_Symbol, _Period, InpSecFast,   0, InpMAMethod, InpPrice);
-      h_sSlow = iMA(_Symbol, _Period, InpSecSlow,   0, InpMAMethod, InpPrice);
+      h_tFast = iMA(_Symbol, g_tf, InpTrailFast, 0, InpMAMethod, InpPrice);
+      h_tSlow = iMA(_Symbol, g_tf, InpTrailSlow, 0, InpMAMethod, InpPrice);
+      h_sFast = iMA(_Symbol, g_tf, InpSecFast,   0, InpMAMethod, InpPrice);
+      h_sSlow = iMA(_Symbol, g_tf, InpSecSlow,   0, InpMAMethod, InpPrice);
    }
 
    if(h_maFast == INVALID_HANDLE || h_ma20 == INVALID_HANDLE || h_ma80 == INVALID_HANDLE ||
@@ -251,7 +267,7 @@ int OnInit()
 
    if(InpShowIndicator)
    {
-      h_indicator = iCustom(_Symbol, _Period, "Paolo_Momentum_Explosion",
+      h_indicator = iCustom(_Symbol, g_tf, "Paolo_Momentum_Explosion",
                             // Group 1: Moyennes Mobiles
                             InpMAFast, InpMA20, InpMA80, InpMA320, InpMA1280, InpMA5120, InpMA20480, InpMA81920, InpMAMethod, InpPrice,
                             // Group 2: Filtres & Tendance
@@ -277,6 +293,12 @@ int OnInit()
    }
 
    InitStartupPositions();
+
+   if(g_tf != (ENUM_TIMEFRAMES)_Period)
+      Print("[ME EA] Calculs en " + TfName(g_tf) + " (graphique affiché en " + TfName((ENUM_TIMEFRAMES)_Period) + ")");
+   else
+      Print("[ME EA] Unité de travail : " + TfName(g_tf));
+
    return INIT_SUCCEEDED;
 }
 
@@ -373,7 +395,7 @@ void InitStartupPositions()
 //+------------------------------------------------------------------+
 bool RebuildHistory()
 {
-   int total = iBars(_Symbol, _Period);
+   int total = iBars(_Symbol, g_tf);
    int reqBars = MathMax(InpMA81920, InpMA5120 + InpSlopeBars) + 20;
    if(total < reqBars) return false;
 
@@ -383,7 +405,7 @@ bool RebuildHistory()
    int req = barsToProcess + 1;
    MqlRates rates[];
    ArraySetAsSeries(rates, false);
-   if(CopyRates(_Symbol, _Period, 0, req, rates) != req) return false;
+   if(CopyRates(_Symbol, g_tf, 0, req, rates) != req) return false;
 
    double maF[], ma20[], ma80[], ma320[], ma1280[], ma5120[], ma81920[], ma20480[];
    ArraySetAsSeries(maF, false); ArraySetAsSeries(ma20, false); ArraySetAsSeries(ma80, false);
@@ -833,7 +855,7 @@ void ManagePendingOrders(const ME_Events &ev, datetime barT)
       long spread = SymbolInfoInteger(_Symbol, SYMBOL_SPREAD);
       if(spread > InpMaxSpreadPoints)
       {
-         datetime curBar = iTime(_Symbol, _Period, 0);
+         datetime curBar = iTime(_Symbol, g_tf, 0);
          if(curBar != g_lastSpreadWarnBar)
          {
             PrintFormat("[ME EA] Spread actuel (%d) dépasse le maximum (%d). Ordres suspendus.", spread, InpMaxSpreadPoints);
@@ -922,7 +944,7 @@ void HandleArmedSignal(const ME_Events &ev)
    double lotSize = ComputeLotSize(targetPrice, slPrice, ev.armedType, isAddOrder);
    if(lotSize <= 0.0)
    {
-      datetime curBar = iTime(_Symbol, _Period, 0);
+      datetime curBar = iTime(_Symbol, g_tf, 0);
       if(curBar != g_lastArmDiagBar)
       {
          string msg = "[ME EA] Signal armé mais ordre non posé : lot calculé = 0 (vérifier tick value / risque)";
@@ -958,7 +980,7 @@ void HandleArmedSignal(const ME_Events &ev)
 
       if(slipExceeded)
       {
-         datetime curBar = iTime(_Symbol, _Period, 0);
+         datetime curBar = iTime(_Symbol, g_tf, 0);
          if(curBar != g_lastSlipWarnBar)
          {
             PrintFormat("[ME EA] Signal abandonné : glissement de %s (%.1f %% du risque) au-delà de la limite",
@@ -972,7 +994,7 @@ void HandleArmedSignal(const ME_Events &ev)
       lotSize = ComputeLotSize(curMarket, slPrice, ev.armedType, isAddOrder);
       if(lotSize <= 0.0)
       {
-         datetime curBar = iTime(_Symbol, _Period, 0);
+         datetime curBar = iTime(_Symbol, g_tf, 0);
          if(curBar != g_lastArmDiagBar)
          {
             string msg = "[ME EA] Signal armé mais ordre non posé : lot calculé = 0 (vérifier tick value / risque)";
@@ -997,7 +1019,7 @@ void HandleArmedSignal(const ME_Events &ev)
       }
       else
       {
-         datetime curBar = iTime(_Symbol, _Period, 0);
+         datetime curBar = iTime(_Symbol, g_tf, 0);
          if(curBar != g_lastOrderErrorBar)
          {
             PrintFormat("[ME EA] Échec entrée marché: %s, code: %d", m_trade.ResultRetcodeDescription(), m_trade.ResultRetcode());
@@ -1019,7 +1041,7 @@ void HandleArmedSignal(const ME_Events &ev)
    }
    else
    {
-      datetime curBar = iTime(_Symbol, _Period, 0);
+      datetime curBar = iTime(_Symbol, g_tf, 0);
       if(curBar != g_lastOrderErrorBar)
       {
          PrintFormat("[ME EA] Échec placement ordre stop: %s, code: %d", m_trade.ResultRetcodeDescription(), m_trade.ResultRetcode());
@@ -1078,7 +1100,7 @@ void HandleMissedEntry(const ME_Events &ev, datetime barT)
 
    if(slipExceeded)
    {
-      datetime curBar = iTime(_Symbol, _Period, 0);
+      datetime curBar = iTime(_Symbol, g_tf, 0);
       if(curBar != g_lastSlipWarnBar)
       {
          PrintFormat("[ME EA] Signal abandonné : glissement de %s (%.1f %% du risque) au-delà de la limite",
@@ -1179,7 +1201,7 @@ void RetryPendingCloses()
    if(g_pendingCloseCount <= 0) return;
 
    int rem = 0;
-   datetime curBar = iTime(_Symbol, _Period, 0);
+   datetime curBar = iTime(_Symbol, g_tf, 0);
 
    for(int i = 0; i < g_pendingCloseCount; i++)
    {
@@ -1351,7 +1373,7 @@ void OnTick()
 
    if(!g_stateReady)
    {
-      int totalBars = iBars(_Symbol, _Period);
+      int totalBars = iBars(_Symbol, g_tf);
       int reqBars = MathMax(InpMA81920, InpMA5120 + InpSlopeBars) + 20;
       if(totalBars < reqBars) return;
 
@@ -1378,20 +1400,20 @@ void OnTick()
 
    datetime barTimes[];
    ArraySetAsSeries(barTimes, true);
-   if(CopyTime(_Symbol, _Period, 0, 2, barTimes) < 2) return;
+   if(CopyTime(_Symbol, g_tf, 0, 2, barTimes) < 2) return;
 
    datetime closedBarTime = barTimes[1];
 
    if(closedBarTime > g_lastProcessedBarTime)
    {
-      int missedBars = iBarShift(_Symbol, _Period, g_lastProcessedBarTime) - 1;
+      int missedBars = iBarShift(_Symbol, g_tf, g_lastProcessedBarTime) - 1;
       if(missedBars < 1) missedBars = 1;
 
       for(int shift = missedBars; shift >= 1; shift--)
       {
          MqlRates rates[];
          ArraySetAsSeries(rates, true);
-         if(CopyRates(_Symbol, _Period, shift, 2, rates) != 2) continue;
+         if(CopyRates(_Symbol, g_tf, shift, 2, rates) != 2) continue;
 
          double aF[], a20[], a80[], a320[], a1280[], a5120[], a81920[], a20480[];
          ArraySetAsSeries(aF, true); ArraySetAsSeries(a20, true); ArraySetAsSeries(a80, true);
@@ -1640,6 +1662,12 @@ void UpdateHUD()
    double dailyLoss = GetDailyLoss();
    double dailyPL   = -dailyLoss;
 
+   string alertBanner = "";
+   if(!IsAlgoTradingAllowed())
+      alertBanner += "!! TRADING ALGO DESACTIVE (bouton Trading Algo) !!\n";
+   if(g_tf != (ENUM_TIMEFRAMES)_Period)
+      alertBanner += StringFormat("Calcul en %s (graphique en %s)\n", TfName(g_tf), TfName((ENUM_TIMEFRAMES)_Period));
+
    string panel = StringFormat(
       "=== Paolo Momentum Explosion EA ===\n"
       "%s | %s | Moteur %s\n"
@@ -1650,7 +1678,7 @@ void UpdateHUD()
       "Ordres en attente : %d | Positions : %d (P&L latente : %.2f)\n"
       "P&L du jour : %.2f %s\n",
       modeStr, entryLabel, ME_ENGINE_VERSION,
-      (!IsAlgoTradingAllowed() ? "!! TRADING ALGO DESACTIVE (bouton Trading Algo) !!\n" : ""),
+      alertBanner,
       bgStr, structStr, (int)g_state.cycleId,
       pairsStr,
       stateDesc,
