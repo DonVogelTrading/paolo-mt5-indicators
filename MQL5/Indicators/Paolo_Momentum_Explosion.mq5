@@ -643,13 +643,13 @@ string PolSinceText(datetime t)
    {
       long d = diff / 86400;
       long h = (diff % 86400) / 3600;
-      elapsed = StringFormat(" (%dj %dh)", d, h);
+      elapsed = StringFormat(" (%dj %dh)", (int)d, (int)h);
    }
    else
    {
       long h = diff / 3600;
       long m = (diff % 3600) / 60;
-      elapsed = StringFormat(" (%dh %dmin)", h, m);
+      elapsed = StringFormat(" (%dh %dmin)", (int)h, (int)m);
    }
 
    return baseStr + elapsed;
