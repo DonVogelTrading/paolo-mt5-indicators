@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright "DonVogel Trading"
 #property link      "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version   "1.26"
+#property version   "1.27"
 #property indicator_separate_window
 
 #include <Paolo/MomentumExplosionEngine.mqh>
@@ -613,6 +613,48 @@ void ClearHUD(int fromIndex = 0)
       g_lastHudLineCount = 0;
 }
 
+string PolSinceText(datetime t)
+{
+   if(t <= 0) return "";
+
+   datetime now = TimeCurrent();
+   MqlDateTime dt_t, dt_now;
+   TimeToStruct(t, dt_t);
+   TimeToStruct(now, dt_now);
+
+   string baseStr = "";
+   if(dt_t.year == dt_now.year && dt_t.mon == dt_now.mon && dt_t.day == dt_now.day)
+   {
+      baseStr = StringFormat("%02d:%02d", dt_t.hour, dt_t.min);
+   }
+   else
+   {
+      string days[7] = {"dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."};
+      int dow = dt_t.day_of_week;
+      if(dow < 0 || dow > 6) dow = 0;
+      baseStr = StringFormat("%s %02d/%02d %02d:%02d", days[dow], dt_t.day, dt_t.mon, dt_t.hour, dt_t.min);
+   }
+
+   long diff = (long)(now - t);
+   if(diff < 0) diff = 0;
+
+   string elapsed = "";
+   if(diff >= 86400)
+   {
+      long d = diff / 86400;
+      long h = (diff % 86400) / 3600;
+      elapsed = StringFormat(" (%dj %dh)", d, h);
+   }
+   else
+   {
+      long h = diff / 3600;
+      long m = (diff % 3600) / 60;
+      elapsed = StringFormat(" (%dh %dmin)", h, m);
+   }
+
+   return baseStr + elapsed;
+}
+
 void UpdateHUD(const ME_State &st, const ME_DispState &disp)
 {
    AdjustScale();
@@ -706,7 +748,7 @@ void UpdateHUD(const ME_State &st, const ME_DispState &disp)
 
       // 3. Pol ACH 23:16 | Macro DÉVERR. (V)
       string cPol = (disp.polState == 1) ? "ACH" : (disp.polState == -1 ? "VEND" : "—");
-      string cPolSince = (disp.polSince > 0) ? StringFormat(" %s", TimeToString(disp.polSince, TIME_MINUTES)) : "";
+      string cPolSince = (disp.polSince > 0) ? " " + PolSinceText(disp.polSince) : "";
       string cMacro = "—";
       if(InpShowMacroLock && disp.macroTrend != 0)
       {
@@ -766,7 +808,7 @@ void UpdateHUD(const ME_State &st, const ME_DispState &disp)
          stateStr = StringFormat("ATTENTE ALIGNEMENT (%s)", entryLabel);
 
       string polStr = (disp.polState == 1) ? "ACHETEUSE" : (disp.polState == -1 ? "VENDEUSE" : "—");
-      string polSinceStr = (disp.polSince > 0) ? StringFormat(" depuis %s", TimeToString(disp.polSince, TIME_MINUTES)) : "";
+      string polSinceStr = (disp.polSince > 0) ? " depuis " + PolSinceText(disp.polSince) : "";
 
       string macroLockStr = "—";
       if(InpShowMacroLock)
