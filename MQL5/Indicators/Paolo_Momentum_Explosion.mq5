@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright "DonVogel Trading"
 #property link      "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version   "1.27"
+#property version   "1.28"
 #property indicator_separate_window
 
 #include <Paolo/MomentumExplosionEngine.mqh>
@@ -608,7 +608,10 @@ void AdjustScale()
 void ClearHUD(int fromIndex = 0)
 {
    for(int k = fromIndex; k < g_lastHudLineCount; k++)
+   {
       ObjectDelete(0, g_prefix + "HUD_" + IntegerToString(k));
+      ObjectDelete(0, g_prefix + "HUD_" + IntegerToString(k) + "_b");
+   }
    if(fromIndex == 0)
       g_lastHudLineCount = 0;
 }
@@ -852,8 +855,45 @@ void UpdateHUD(const ME_State &st, const ME_DispState &disp)
 
    for(int n = 0; n < totalLines; n++)
    {
-      string name = g_prefix + "HUD_" + IntegerToString(n);
+      string name  = g_prefix + "HUD_" + IntegerToString(n);
+      string nameB = name + "_b";
       int yDist = 18 + n * (InpLabelFontSize + 6);
+
+      string partA = lines[n];
+      string partB = "";
+      bool hasPartB = false;
+
+      if(StringLen(lines[n]) > 60)
+      {
+         string sub60 = StringSubstr(lines[n], 0, 60);
+         int lastDelim = -1;
+         int findPos = 0;
+         while((findPos = StringFind(sub60, " | ", findPos)) != -1)
+         {
+            lastDelim = findPos;
+            findPos += 3;
+         }
+
+         if(lastDelim != -1)
+         {
+            partA = StringSubstr(lines[n], 0, lastDelim);
+            partB = "| " + StringSubstr(lines[n], lastDelim + 3);
+         }
+         else
+         {
+            partA = StringSubstr(lines[n], 0, 60);
+            partB = "| " + StringSubstr(lines[n], 60);
+         }
+
+         if(StringLen(partB) > 63)
+            partB = StringSubstr(partB, 0, 63);
+
+         hasPartB = true;
+      }
+      else
+      {
+         ObjectDelete(0, nameB);
+      }
 
       if(ObjectFind(0, name) < 0)
       {
@@ -875,7 +915,38 @@ void UpdateHUD(const ME_State &st, const ME_DispState &disp)
          ObjectSetInteger(0, name, OBJPROP_COLOR, lineColors[n]);
          ObjectSetInteger(0, name, OBJPROP_BACK, false);
       }
-      ObjectSetString(0, name, OBJPROP_TEXT, lines[n]);
+      ObjectSetString(0, name, OBJPROP_TEXT, partA);
+
+      if(hasPartB)
+      {
+         uint w = 0, h = 0;
+         TextSetFont("Consolas", -InpLabelFontSize * 10);
+         TextGetSize(partA, w, h);
+         int xDistB = 8 + (int)w + 6;
+
+         if(ObjectFind(0, nameB) < 0)
+         {
+            ObjectCreate(0, nameB, OBJ_LABEL, subwin, 0, 0);
+            ObjectSetInteger(0, nameB, OBJPROP_CORNER, CORNER_LEFT_UPPER);
+            ObjectSetInteger(0, nameB, OBJPROP_XDISTANCE, xDistB);
+            ObjectSetInteger(0, nameB, OBJPROP_YDISTANCE, yDist);
+            ObjectSetString(0,  nameB, OBJPROP_FONT, "Consolas");
+            ObjectSetInteger(0, nameB, OBJPROP_FONTSIZE, InpLabelFontSize);
+            ObjectSetInteger(0, nameB, OBJPROP_COLOR, lineColors[n]);
+            ObjectSetInteger(0, nameB, OBJPROP_BACK, false);
+            ObjectSetInteger(0, nameB, OBJPROP_SELECTABLE, false);
+            ObjectSetInteger(0, nameB, OBJPROP_HIDDEN, true);
+         }
+         else
+         {
+            ObjectSetInteger(0, nameB, OBJPROP_XDISTANCE, xDistB);
+            ObjectSetInteger(0, nameB, OBJPROP_YDISTANCE, yDist);
+            ObjectSetInteger(0, nameB, OBJPROP_FONTSIZE, InpLabelFontSize);
+            ObjectSetInteger(0, nameB, OBJPROP_COLOR, lineColors[n]);
+            ObjectSetInteger(0, nameB, OBJPROP_BACK, false);
+         }
+         ObjectSetString(0, nameB, OBJPROP_TEXT, partB);
+      }
    }
 
    if(g_lastHudLineCount > totalLines)
