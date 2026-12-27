@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright "DonVogel Trading"
 #property link      "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version   "1.20"
+#property version   "1.21"
 #property tester_indicator "Paolo_Momentum_Explosion.ex5"
 
 #include <Trade/Trade.mqh>
@@ -767,11 +767,40 @@ void ProcessBar(datetime barT, double bOpen, double bHigh, double bLow, double b
    ManagePendingOrders(ev, barT);
 }
 
+datetime g_lastIgnoreLogBar = 0;
+long     g_lastArmSkipCycle = -1;
+
+string IgnoreReasonText(const int r)
+{
+   switch(r)
+   {
+      case ME_IGN_SLOT_BUSY:   return "position déjà active (réelle ou suivie en interne)";
+      case ME_IGN_CYCLE_USED:  return "cycle d'alignement déjà tradé";
+      case ME_IGN_MAX_TRADES:  return "nombre max de positions atteint";
+      case ME_IGN_COUNTER_OFF: return "contre-tendance désactivée (moteur)";
+      case ME_IGN_SLOPE_FAIL:  return "pente de la MM 5120 non conforme";
+      case ME_IGN_INVALID_SL:  return "stop invalide";
+      case ME_IGN_DIRECTION:   return "direction non autorisée";
+   }
+   return "motif inconnu";
+}
+
 //+------------------------------------------------------------------+
 //| Manage pending stop orders                                       |
 //+------------------------------------------------------------------+
 void ManagePendingOrders(const ME_Events &ev, datetime barT)
 {
+   if(ev.ignored && barT != g_lastIgnoreLogBar)
+   {
+      string ignMsg = StringFormat("[ME EA] Signal %s %s ignoré : %s",
+                                   (ev.ignoredType == ME_SIG_TREND ? "TREND" : "COUNTER"),
+                                   (ev.ignoredDir == 1 ? "BUY" : "SELL"),
+                                   IgnoreReasonText(ev.ignoredReason));
+      Print(ignMsg);
+      SendEANotification(ignMsg);
+      g_lastIgnoreLogBar = barT;
+   }
+
    if(ev.cancelArmed || g_state.sigAlign == 0)
       CancelPendingOrders();
 
@@ -815,9 +844,22 @@ void ManagePendingOrders(const ME_Events &ev, datetime barT)
 void HandleArmedSignal(const ME_Events &ev)
 {
    if(ev.armedDir == 0) return;
-   if(InpDirection == DIR_BUY_ONLY  && ev.armedDir != 1)  return;
-   if(InpDirection == DIR_SELL_ONLY && ev.armedDir != -1) return;
-   if(ev.armedType == ME_SIG_COUNTER && !InpAllowCounter) return;
+   bool dirBlocked     = (InpDirection == DIR_BUY_ONLY && ev.armedDir != 1) || (InpDirection == DIR_SELL_ONLY && ev.armedDir != -1);
+   bool counterBlocked = (ev.armedType == ME_SIG_COUNTER && !InpAllowCounter);
+   if(dirBlocked || counterBlocked)
+   {
+      if((long)ev.armedCycleId != g_lastArmSkipCycle)
+      {
+         string skipMsg = StringFormat("[ME EA] Signal %s %s armé mais non posé : %s",
+                                       (ev.armedType == ME_SIG_TREND ? "TREND" : "COUNTER"),
+                                       (ev.armedDir == 1 ? "BUY" : "SELL"),
+                                       dirBlocked ? "direction non autorisée (InpDirection)" : "contre-tendance désactivée dans l'EA (InpAllowCounter)");
+         Print(skipMsg);
+         SendEANotification(skipMsg);
+         g_lastArmSkipCycle = (long)ev.armedCycleId;
+      }
+      return;
+   }
 
    // Check multi-position rules
    if(InpMode == ME_MODE_1280 || InpMode == ME_MODE_5120)

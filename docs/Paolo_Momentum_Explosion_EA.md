@@ -71,6 +71,8 @@ Il gère les ordres en attente Stop (`BUY_STOP` / `SELL_STOP`), le dimensionneme
 3. **Limites du compte** : L'EA ne surveille pas les limites globales du compte (par exemple les règles de perte journalière et totale d'une prop firm comme FTMO), qui additionnent tous les trades de tous les symboles, manuels compris. C'est au trader de les suivre.
 4. **Bonnes pratiques** : Une seule instance de l'EA par symbole ; un magic number différent pour chaque symbole tradé (par exemple 20261224 pour BTCUSD, 20261225 pour XAUUSD) afin de distinguer les historiques.
 
+**Journal des signaux ignorés (v1.21)** : chaque signal que l'EA ne prend pas est écrit dans l'onglet Experts de MT5 avec son motif (position déjà suivie en interne, cycle déjà tradé, contre-tendance désactivée, pente de la MM 5120 non conforme, direction interdite, glissement trop grand, risque au lot minimum trop élevé, perte journalière atteinte, spread). Il est aussi envoyé en alerte ou en push si `InpAlerts` ou `InpPush` sont activés.
+
 ---
 
 <a name="english"></a>
@@ -98,3 +100,5 @@ It manages pending stop orders, asymmetric risk sizing (Trend vs Counter-trend),
 2. **Daily Loss (`InpMaxDailyLoss`)**: Net calculation = profit/loss of closed trades since broker server midnight (commissions and swaps included) + floating profit/loss of the current position, strictly for this symbol and magic number. When the limit is reached, the EA stops opening new positions until the next day; it does not close the open position, which remains managed by its stop loss, trailing stop, and safety exit. A message is logged to the Experts journal (and a push notification is sent if enabled).
 3. **Account Limits**: The EA does not monitor global account limits (such as daily or max drawdown rules of prop firms like FTMO), which aggregate all trades across all symbols, including manual trades. It is up to the trader to track them.
 4. **Best Practices**: Run only one instance of the EA per symbol; use a different magic number for each traded symbol (for example 20261224 for BTCUSD, 20261225 for XAUUSD) to keep trade histories distinct.
+
+**Ignored-signal log (v1.21)**: every signal the EA does not take is written to the MT5 Experts tab with its reason (position still tracked internally, cycle already traded, counter-trend disabled, MA 5120 slope, direction filter, excessive slippage, min-lot risk too high, daily loss reached, spread). It is also sent as an alert or push when `InpAlerts` or `InpPush` is on.

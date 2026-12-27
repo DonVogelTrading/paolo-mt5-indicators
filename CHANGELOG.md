@@ -1,5 +1,12 @@
 # Changelog
 
+## Paolo Momentum Explosion EA 1.21 : journal des signaux ignorés
+- **EA Paolo Momentum Explosion (v1.21)** :
+  - Chaque signal ignoré par le moteur est écrit dans le journal avec son motif (avant : aucun message).
+  - Les signaux armés mais non posés à cause de `InpDirection` ou `InpAllowCounter` sont aussi journalisés (une ligne par cycle).
+  - Ces messages partent en alerte / push si `InpAlerts` ou `InpPush` sont activés.
+  - Aucun changement des entrées, des stops ni de la gestion.
+
 ## Paolo Momentum Explosion 1.26 : alerte de polarité
 - **Indicateur Paolo Momentum Explosion (v1.26)** :
   - Nouvelle alerte quand la polarité change (MM20 au-dessus ou en dessous des MM 320/1280/5120), à la clôture de la bougie : pop-up et/ou push selon `InpAlerts` et `InpPush`.
