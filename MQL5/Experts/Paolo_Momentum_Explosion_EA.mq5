@@ -1604,9 +1604,9 @@ void UpdateHUD()
       string lvlStr  = DoubleToString(g_state.level, _Digits);
 
       if(hasPendingOrder)
-         stateDesc = StringFormat("ARMÉ %s %s : ordre STOP posé @ %s | Lot: %.2f", typeStr, dirStr, lvlStr, proposedLot);
+         stateDesc = StringFormat("ARMÉ %s %s : STOP posé @ %s | Lot %.2f", typeStr, dirStr, lvlStr, proposedLot);
       else if(isPullback)
-         stateDesc = StringFormat("PULLBACK %s %s | niveau %s (ordre après MM rapide)", typeStr, dirStr, lvlStr);
+         stateDesc = StringFormat("PULLBACK %s %s | niveau %s (attente MM5)", typeStr, dirStr, lvlStr);
       else
          stateDesc = StringFormat("ARMÉ %s %s @ %s : ordre NON posé (voir Experts)", typeStr, dirStr, lvlStr);
    }
@@ -1645,13 +1645,12 @@ void UpdateHUD()
       "%s | %s | Moteur %s\n"
       "%s"
       "Fond : %s | Structure : %s (Cycle #%d)\n"
-      modeStr, entryLabel, ME_ENGINE_VERSION,
-      (!IsAlgoTradingAllowed() ? "!! TRADING ALGO DESACTIVE (bouton Trading Algo) !!\n" : ""),
       "Paires actives : %s\n"
       "État : %s\n"
       "Ordres en attente : %d | Positions : %d (P&L latente : %.2f)\n"
       "P&L du jour : %.2f %s\n",
       modeStr, entryLabel, ME_ENGINE_VERSION,
+      (!IsAlgoTradingAllowed() ? "!! TRADING ALGO DESACTIVE (bouton Trading Algo) !!\n" : ""),
       bgStr, structStr, (int)g_state.cycleId,
       pairsStr,
       stateDesc,
