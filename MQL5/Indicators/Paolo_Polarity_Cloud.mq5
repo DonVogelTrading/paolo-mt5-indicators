@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright   "DonVogel Trading"
 #property link        "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version     "1.10"
+#property version     "1.11"
 #property description "Polarité MM20 / MM1280 / MM5120, classée par le cloud MM5120 / MM81920."
 #property description "Affichage et alertes uniquement : aucun ordre n'est passé."
 
@@ -410,6 +410,18 @@ void HandleEvents(const PC_Events &ev, const int i, const datetime t, const doub
       if(live && InpAlertCounter)
          Notify(StringFormat("signal %s CONTRE la tendance @ %s : info, non suivi",
                              DirText(ev.ignoredDir), PriceText(ev.ignoredPrice)));
+   }
+
+   // Nouveau signal de tendance alors qu'un trade est déjà suivi : signalé, sans second suivi
+   if(ev.ignored && ev.ignoredReason == PC_IGN_SLOT_BUSY)
+   {
+      if(ev.ignoredDir == 1)
+         BufBuy[i] = PC_ARROW_Y;
+      else
+         BufSell[i] = PC_ARROW_Y;
+      if(live && InpAlertEntry)
+         Notify(StringFormat("SIGNAL %s %s @ %s : un trade est déjà en cours, l'EA ne le prend pas",
+                             DirText(ev.ignoredDir), TypeText(ev.ignoredType), PriceText(ev.ignoredPrice)));
    }
 
    if(ev.polChanged)
