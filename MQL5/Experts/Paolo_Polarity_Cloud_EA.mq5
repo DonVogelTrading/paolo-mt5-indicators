@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright   "DonVogel Trading"
 #property link        "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version     "1.00"
+#property version     "1.01"
 #property description "EA Polarity Cloud : polarités MM20 / MM1280 / MM5120 dans le sens du cloud MM5120 / MM81920."
 #property description "Une position à la fois, stop toujours posé chez le courtier. À tester en démo d'abord."
 
@@ -37,6 +37,7 @@ input ENUM_TIMEFRAMES    InpWorkTF        = PERIOD_M1;    // Unité de travail /
 
 input group "=== 2. Stratégie / Strategy ==="
 input ENUM_PCEA_DIR      InpDirection     = PCEA_BOTH;    // Direction autorisée / Allowed direction
+input bool               InpEntryInCloud  = true;         // [✔] Ignorer les polarités apparues après la sortie de la 1280
 input ENUM_PC_EXIT       InpExitMode      = PC_EXIT_CLOUD;// Sortie / Exit (retour cloud ou polarité)
 input double             InpMinSLPercent  = 0.15;         // Distance SL min (% prix) / Min SL Dist (%)
 
@@ -124,6 +125,8 @@ string IgnoreText(const int reason)
       return "MM81920 indisponible";
    if(reason == PC_IGN_INVALID_SL)
       return "stop du mauvais côté";
+   if(reason == PC_IGN_CLOUD_OUT)
+      return "polarité apparue après la sortie de la 1280";
    return "";
 }
 
@@ -705,6 +708,9 @@ void UpdatePanel()
       status = "suit un signal passé, sans position réelle";
    else if(g_state.waiting && !trendPol)
       status = "polarité contre la tendance, ignorée";
+   else if(InpEntryInCloud && g_state.trend != 0 && g_state.midSide == g_state.trend &&
+           (!g_state.waiting || g_state.polOut || g_state.polarity != g_state.trend))
+      status = "1280 déjà sortie, attente de son retour";
    else if(g_state.waiting && g_state.pullback)
       status = (FindOrder() > 0 ? "ordre stop posé @ " : "cassure attendue @ ") + PriceText(g_state.level);
    else if(g_state.waiting)
@@ -749,6 +755,7 @@ int OnInit()
    g_params.allowedDir   = (InpDirection == PCEA_BUY) ? 1 : ((InpDirection == PCEA_SELL) ? -1 : 0);
    g_params.exitMode     = InpExitMode;
    g_params.minSLPercent = InpMinSLPercent;
+   g_params.entryInCloud = InpEntryInCloud;
 
    g_trade.SetExpertMagicNumber(InpMagic);
    g_trade.SetTypeFillingBySymbol(_Symbol);

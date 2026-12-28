@@ -9,7 +9,7 @@
 #ifndef PAOLO_POLARITY_CLOUD_ENGINE_MQH
 #define PAOLO_POLARITY_CLOUD_ENGINE_MQH
 
-#define PC_ENGINE_VERSION "1.00"
+#define PC_ENGINE_VERSION "1.01"
 
 // Moteur partagé par l'indicateur et l'EA. Aucun ordre n'est passé ici.
 // PC_Step() doit recevoir uniquement des bougies clôturées, dans l'ordre.
@@ -34,7 +34,8 @@ enum ENUM_PC_IGNORE
    PC_IGN_COUNTER_OFF = 2, // Polarité contre la tendance
    PC_IGN_DIRECTION   = 3, // Direction non autorisée
    PC_IGN_NO_TREND    = 4, // MM81920 indisponible
-   PC_IGN_INVALID_SL  = 5  // Stop du mauvais côté de l'entrée
+   PC_IGN_INVALID_SL  = 5, // Stop du mauvais côté de l'entrée
+   PC_IGN_CLOUD_OUT   = 6  // Polarité apparue alors que la MM1280 était déjà sortie du cloud
 };
 
 enum ENUM_PC_REASON
@@ -52,6 +53,7 @@ struct PC_Params
    int          allowedDir;    // 0 = les 2, 1 = achat seul, -1 = vente seule
    ENUM_PC_EXIT exitMode;
    double       minSLPercent;  // Distance minimale du stop (% du prix)
+   bool         entryInCloud;  // true = refuser les polarités apparues après la sortie de la MM1280
 };
 
 struct PC_Bar
@@ -78,6 +80,8 @@ struct PC_State
    double   prevLow;       // Extrêmes de la polarité précédente (stop)
    double   prevHigh;
    int      trend;         // Sens 5120/81920 : +1, -1, 0
+   int      midSide;       // MM1280 au-dessus (+1) ou en dessous (-1) de la MM5120
+   bool     polOut;        // La MM1280 était déjà sortie du cloud au changement de polarité
 
    // Attente d'entrée : une seule par polarité
    bool     waiting;
@@ -166,6 +170,8 @@ int PC_CheckSignal(const PC_Params &p, const PC_State &st, const int dir, const 
       return PC_IGN_COUNTER_OFF;
    if(st.inPos)
       return PC_IGN_SLOT_BUSY;
+   if(p.entryInCloud && st.polOut)
+      return PC_IGN_CLOUD_OUT;
    double sl = (dir == 1) ? st.prevLow : st.prevHigh;
    if((entry - sl) * (double)dir <= 0.0)
       return PC_IGN_INVALID_SL;
@@ -296,7 +302,8 @@ void PC_Step(const PC_Params &p, const PC_Bar &b, PC_State &st, PC_Events &ev)
       }
    }
 
-   st.trend = trend;
+   st.trend   = trend;
+   st.midSide = (b.ma1280 > b.ma5120) ? 1 : ((b.ma1280 < b.ma5120) ? -1 : 0);
 
    // 3. Extrêmes de la polarité en cours
    if(st.legHigh <= 0.0)
@@ -323,6 +330,7 @@ void PC_Step(const PC_Params &p, const PC_Bar &b, PC_State &st, PC_Events &ev)
       st.legHigh  = b.high;
       st.polarity = newPol;
       st.polSince = b.time;
+      st.polOut   = (st.midSide == newPol);
       st.waiting  = known;
       st.pullback = false;
       st.level    = (newPol == 1) ? b.high : b.low;

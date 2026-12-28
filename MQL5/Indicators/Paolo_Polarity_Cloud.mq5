@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright   "DonVogel Trading"
 #property link        "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version     "1.11"
+#property version     "1.12"
 #property description "Polarité MM20 / MM1280 / MM5120, classée par le cloud MM5120 / MM81920."
 #property description "Affichage et alertes uniquement : aucun ordre n'est passé."
 
@@ -35,11 +35,11 @@
 #property indicator_type5   DRAW_ARROW
 #property indicator_color5  clrRed
 #property indicator_width5  3
-#property indicator_label6  "Achat contre tendance"
+#property indicator_label6  "Achat non pris"
 #property indicator_type6   DRAW_ARROW
 #property indicator_color6  clrGray
 #property indicator_width6  1
-#property indicator_label7  "Vente contre tendance"
+#property indicator_label7  "Vente non prise"
 #property indicator_type7   DRAW_ARROW
 #property indicator_color7  clrGray
 #property indicator_width7  1
@@ -57,6 +57,7 @@ input ENUM_APPLIED_PRICE InpPrice         = PRICE_CLOSE;  // Prix appliqué / Ap
 
 input group "=== 2. Signaux / Signals ==="
 input bool               InpAllowCounter  = false;        // [ ] Suivre aussi les polarités contre la tendance
+input bool               InpEntryInCloud  = true;         // [✔] Ignorer les polarités apparues après la sortie de la 1280
 input ENUM_PC_EXIT       InpExitMode      = PC_EXIT_CLOUD;// Sortie / Exit (retour cloud ou polarité)
 input double             InpMinSLPercent  = 0.15;         // Distance SL min (% prix) / Min SL Dist (%)
 
@@ -345,6 +346,9 @@ void UpdatePanel(const double mid, const double slow, const double trendMA, cons
       double r = (g_state.posRisk > 0.0) ? (price - g_state.posEntry) * (double)g_state.posDir / g_state.posRisk : 0.0;
       status = StringFormat("%s en cours %+.1fR | stop %s", DirText(g_state.posDir), r, PriceText(g_state.posSL));
    }
+   else if(InpEntryInCloud && g_state.trend != 0 && g_state.midSide == g_state.trend &&
+           (!g_state.waiting || g_state.polOut || g_state.polarity != g_state.trend))
+      status = "1280 déjà sortie, attente de son retour";
    else if(g_state.waiting && g_state.pullback)
       status = StringFormat("%s si cassure %s", DirText(g_state.polarity), PriceText(g_state.level));
    else if(g_state.waiting)
@@ -412,16 +416,17 @@ void HandleEvents(const PC_Events &ev, const int i, const datetime t, const doub
                              DirText(ev.ignoredDir), PriceText(ev.ignoredPrice)));
    }
 
-   // Nouveau signal de tendance alors qu'un trade est déjà suivi : signalé, sans second suivi
-   if(ev.ignored && ev.ignoredReason == PC_IGN_SLOT_BUSY)
+   // Signal non pris (trade en cours ou MM1280 déjà sortie) : flèche grise et alerte
+   if(ev.ignored && (ev.ignoredReason == PC_IGN_SLOT_BUSY || ev.ignoredReason == PC_IGN_CLOUD_OUT))
    {
       if(ev.ignoredDir == 1)
-         BufBuy[i] = PC_ARROW_Y;
+         BufCBuy[i] = PC_ARROW_Y;
       else
-         BufSell[i] = PC_ARROW_Y;
+         BufCSell[i] = PC_ARROW_Y;
       if(live && InpAlertEntry)
-         Notify(StringFormat("SIGNAL %s %s @ %s : un trade est déjà en cours, l'EA ne le prend pas",
-                             DirText(ev.ignoredDir), TypeText(ev.ignoredType), PriceText(ev.ignoredPrice)));
+         Notify(StringFormat("signal %s %s @ %s non pris : %s", DirText(ev.ignoredDir), TypeText(ev.ignoredType),
+                             PriceText(ev.ignoredPrice),
+                             (ev.ignoredReason == PC_IGN_SLOT_BUSY) ? "un trade est déjà en cours" : "polarité apparue après la sortie de la 1280"));
    }
 
    if(ev.polChanged)
@@ -517,6 +522,7 @@ int OnInit()
    g_params.allowedDir   = 0;
    g_params.exitMode     = InpExitMode;
    g_params.minSLPercent = InpMinSLPercent;
+   g_params.entryInCloud = InpEntryInCloud;
    PC_Reset(g_state);
 
    IndicatorSetString(INDICATOR_SHORTNAME, "Paolo Polarity Cloud");
