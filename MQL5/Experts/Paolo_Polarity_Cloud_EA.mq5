@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright   "DonVogel Trading"
 #property link        "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version     "1.01"
+#property version     "1.02"
 #property description "EA Polarity Cloud : polarités MM20 / MM1280 / MM5120 dans le sens du cloud MM5120 / MM81920."
 #property description "Une position à la fois, stop toujours posé chez le courtier. À tester en démo d'abord."
 
@@ -423,6 +423,27 @@ void AdoptPosition(const ulong ticket)
    Print("[PC EA] Position reprise en suivi : ", DirText(dir), " @ ", PriceText(g_state.posEntry));
 }
 
+// Le stop réel fait foi : s'il est déplacé ou retiré à la main, le moteur suit
+void SyncStop()
+{
+   ulong ticket = FindPosition();
+   if(ticket == 0 || !g_state.inPos || !PositionSelectByTicket(ticket))
+      return;
+   int dir = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? 1 : -1;
+   if(dir != g_state.posDir)
+      return;
+   double sl = PositionGetDouble(POSITION_SL);
+   if(sl <= 0.0)
+      sl = (dir == 1) ? 0.0 : DBL_MAX; // Stop retiré : aucun stop simulé
+   if(MathAbs(sl - g_state.posSL) <= _Point)
+      return;
+   g_state.posSL = sl;
+   if(sl <= 0.0 || sl == DBL_MAX)
+      Notify("ATTENTION : position sans stop, seule la sortie du système la protège");
+   else
+      Print("[PC EA] Stop réel suivi : ", PriceText(sl));
+}
+
 // Détecte les ouvertures et fermetures réelles
 void WatchPosition()
 {
@@ -565,6 +586,7 @@ bool ProcessBar(const int shift)
    }
 
    WatchPosition();
+   SyncStop();
 
    PC_Bar b;
    FillBar(b, r[0], v[0], v[1], v[2], v[3], v[4]);
