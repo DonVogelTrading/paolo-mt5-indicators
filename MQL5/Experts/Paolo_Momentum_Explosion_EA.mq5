@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright "DonVogel Trading"
 #property link      "https://github.com/DonVogelTrading/paolo-mt5-indicators"
-#property version   "1.23"
+#property version   "1.24"
 #property tester_indicator "Paolo_Momentum_Explosion.ex5"
 
 #include <Trade/Trade.mqh>
@@ -68,6 +68,8 @@ input int                InpSecFast             = 320;          // Sécurité ma
 input int                InpSecSlow             = 1280;         // Sécurité manuelle Lente / Manual Security Slow
 input bool               InpUseTrailing         = true;         // [✔] Trailing stop actif / Active Trailing Stop
 input bool               InpUseSecurity         = true;         // [✔] Sortie sécurité active / Active Safety Exit
+
+input datetime           InpManageFrom          = D'2026.12.29 11:40'; // Laisser les positions ouvertes avant (heure serveur) / Leave older positions alone
 
 input group "=== 4. Gestion du Risque & Lots / Money Management ==="
 input ulong              InpMagicNumber         = 20261224;     // Magic Number
@@ -162,6 +164,11 @@ bool     RebuildHistory();
 void     InitStartupPositions();
 void     CheckOpenPositionsClosures();
 void     LinkTrackedToEngine();
+bool     HasEnginePos(ulong engineId);
+bool     IsLeftAlone(datetime openTime);
+void     SyncEngineStop(ME_Position &pos, const EATrackedPos &real);
+void     AdoptOrphanPositions();
+void     RequestClose(ulong ticket, string reasonText);
 void     ProcessBar(datetime barT, double bOpen, double bHigh, double bLow, double bClose,
                     double mf, double m20, double m80, double m320, double m1280, double m5120,
                     double m81920, double m20480, double m1280_p, double m5120_p,
@@ -230,7 +237,13 @@ int OnInit()
    g_params.pyramidRiskFactor = rFactor;
    g_params.allowedDir = (InpDirection == DIR_BUY_ONLY) ? 1 : ((InpDirection == DIR_SELL_ONLY) ? -1 : 0);
 
+   // MT5 conserve les variables globales après un changement de réglage ou d'unité de temps :
+   // sans cette remise à zéro, l'historique n'est pas relu et les positions ouvertes ne sont plus suivies.
    ZeroMemory(g_state);
+   g_stateReady           = false;
+   g_lastProcessedBarTime = 0;
+   g_pendingCloseCount    = 0;
+   g_prevCycleTradedId    = 0;
 
    h_maFast  = iMA(_Symbol, g_tf, InpMAFast,  0, InpMAMethod, InpPrice);
    h_ma20    = iMA(_Symbol, g_tf, InpMA20,    0, InpMAMethod, InpPrice);
@@ -369,6 +382,12 @@ void InitStartupPositions()
       {
          if(m_pos.Symbol() == _Symbol && m_pos.Magic() == InpMagicNumber)
          {
+            if(IsLeftAlone((datetime)m_pos.Time()))
+            {
+               PrintFormat("[ME EA] Position #%I64d ouverte avant %s : laissée à son stop, non gérée",
+                           m_pos.Ticket(), TimeToString(InpManageFrom, TIME_DATE|TIME_MINUTES));
+               continue;
+            }
             if(g_trackedCount < ME_MAX_POSITIONS)
             {
                g_trackedPositions[g_trackedCount].ticket      = m_pos.Ticket();
@@ -488,6 +507,7 @@ bool RebuildHistory()
          {
             g_trackedPositions[r].enginePosId = g_state.positions[p].id;
             enginePosUsed[p] = true;
+            SyncEngineStop(g_state.positions[p], g_trackedPositions[r]);
             matched = true;
             break;
          }
@@ -512,6 +532,7 @@ bool RebuildHistory()
          g_state.posCount++;
          g_trackedPositions[r].enginePosId  = g_state.nextPosId;
          enginePosUsed[idx] = true;
+         SyncEngineStop(g_state.positions[idx], g_trackedPositions[r]);
       }
    }
 
@@ -539,11 +560,18 @@ void CheckOpenPositionsClosures()
                if(g_trackedPositions[k].ticket == ticket)
                {
                   known = true;
+                  bool slChanged = (MathAbs(m_pos.StopLoss() - g_trackedPositions[k].slPrice) > _Point / 2.0);
                   g_trackedPositions[k].slPrice = m_pos.StopLoss();
+                  if(slChanged) // Stop modifié à la main : le moteur suit le stop réel
+                  {
+                     for(int e = 0; e < g_state.posCount; e++)
+                        if(g_state.positions[e].id == g_trackedPositions[k].enginePosId)
+                           SyncEngineStop(g_state.positions[e], g_trackedPositions[k]);
+                  }
                   break;
                }
             }
-            if(!known && g_trackedCount < ME_MAX_POSITIONS)
+            if(!known && !IsLeftAlone((datetime)m_pos.Time()) && g_trackedCount < ME_MAX_POSITIONS)
             {
                g_trackedPositions[g_trackedCount].ticket      = ticket;
                g_trackedPositions[g_trackedCount].enginePosId = 0;
@@ -643,6 +671,8 @@ void LinkTrackedToEngine()
 {
    for(int r = 0; r < g_trackedCount; r++)
    {
+      if(g_trackedPositions[r].enginePosId != 0 && !HasEnginePos(g_trackedPositions[r].enginePosId))
+         g_trackedPositions[r].enginePosId = 0; // Lien périmé
       if(g_trackedPositions[r].enginePosId != 0)
          continue;
 
@@ -664,10 +694,85 @@ void LinkTrackedToEngine()
          if(!alreadyLinked)
          {
             g_trackedPositions[r].enginePosId = g_state.positions[p].id;
+            SyncEngineStop(g_state.positions[p], g_trackedPositions[r]);
             break;
          }
       }
    }
+}
+
+//+------------------------------------------------------------------+
+//| Position opened before InpManageFrom: only its own stop applies  |
+//+------------------------------------------------------------------+
+bool IsLeftAlone(datetime openTime)
+{
+   return (InpManageFrom > 0 && openTime < InpManageFrom);
+}
+
+//+------------------------------------------------------------------+
+//| Is this engine position still active                             |
+//+------------------------------------------------------------------+
+bool HasEnginePos(ulong engineId)
+{
+   for(int p = 0; p < g_state.posCount; p++)
+      if(g_state.positions[p].active && g_state.positions[p].id == engineId)
+         return true;
+   return false;
+}
+
+//+------------------------------------------------------------------+
+//| Engine must follow the real broker stop                          |
+//+------------------------------------------------------------------+
+void SyncEngineStop(ME_Position &pos, const EATrackedPos &real)
+{
+   if(real.slPrice > 0.0)
+      pos.slPrice = real.slPrice;
+   else // Sans stop réel : aucun stop simulé
+      pos.slPrice = (real.dir == 1) ? 0.0 : DBL_MAX;
+}
+
+//+------------------------------------------------------------------+
+//| Follow again any real position the engine no longer tracks       |
+//+------------------------------------------------------------------+
+void AdoptOrphanPositions()
+{
+   for(int r = 0; r < g_trackedCount; r++)
+   {
+      if(g_trackedPositions[r].enginePosId != 0 && HasEnginePos(g_trackedPositions[r].enginePosId))
+         continue;
+      if(g_state.posCount >= ME_MAX_POSITIONS)
+         return;
+
+      int    dir  = g_trackedPositions[r].dir;
+      double sl   = g_trackedPositions[r].slPrice;
+      int    idx  = g_state.posCount;
+
+      g_state.nextPosId++;
+      ZeroMemory(g_state.positions[idx]);
+      g_state.positions[idx].id          = g_state.nextPosId;
+      g_state.positions[idx].dir         = dir;
+      g_state.positions[idx].sigType     = g_trackedPositions[r].sigType;
+      g_state.positions[idx].cycleId     = g_state.cycleId;
+      g_state.positions[idx].entryTime   = g_trackedPositions[r].openTime;
+      g_state.positions[idx].entryPrice  = g_trackedPositions[r].openPrice;
+      g_state.positions[idx].initialRisk = (sl > 0.0) ? MathAbs(g_trackedPositions[r].openPrice - sl) : 0.0;
+      g_state.positions[idx].tExt        = g_trackedPositions[r].openPrice;
+      g_state.positions[idx].slTime      = g_trackedPositions[r].openTime;
+      g_state.positions[idx].active      = true;
+      g_state.posCount++;
+      g_trackedPositions[r].enginePosId  = g_state.nextPosId;
+      SyncEngineStop(g_state.positions[idx], g_trackedPositions[r]);
+      PrintFormat("[ME EA] Position #%I64d reprise en suivi (trailing et sécurité actifs)", g_trackedPositions[r].ticket);
+   }
+}
+
+//+------------------------------------------------------------------+
+//| Close now, or retry at each tick                                 |
+//+------------------------------------------------------------------+
+void RequestClose(ulong ticket, string reasonText)
+{
+   if(!CloseEAPositionByTicket(ticket, reasonText))
+      AddPendingClose(ticket);
 }
 
 //+------------------------------------------------------------------+
@@ -706,6 +811,11 @@ void ProcessBar(datetime barT, double bOpen, double bHigh, double bLow, double b
       b.maSecSlow   = sS;
    }
 
+   ulong linkedBefore[ME_MAX_POSITIONS];
+   ArrayInitialize(linkedBefore, 0);
+   for(int r = 0; r < g_trackedCount; r++)
+      linkedBefore[r] = g_trackedPositions[r].enginePosId;
+
    ME_Events ev;
    ME_Step(g_params, b, g_state, ev);
 
@@ -742,23 +852,33 @@ void ProcessBar(datetime barT, double bOpen, double bHigh, double bLow, double b
          g_state.cycleTradedId = g_prevCycleTradedId;
    }
 
-   if(!isLive) return;
-
-   // 1. Security Exits (reason 2) - close ALL open positions of the exit direction
-   for(int x = 0; x < ev.exitCount; x++)
+   // 1. Security exit, checked on every real position, even while catching up missed bars
+   if(InpUseSecurity)
    {
-      if(ev.exitReason[x] == 2)
+      double pTF = 0.0, pTS = 0.0, pSF = 0.0, pSS = 0.0;
+      ME_GetPairValues(g_params, b, pTF, pTS, pSF, pSS);
+      for(int r = 0; r < g_trackedCount; r++)
       {
-         for(int r = 0; r < g_trackedCount; r++)
-         {
-            if(g_trackedPositions[r].dir == ev.exitDir[x])
-            {
-               if(!CloseEAPositionByTicket(g_trackedPositions[r].ticket, "Sécurité croisement MM"))
-                  AddPendingClose(g_trackedPositions[r].ticket);
-            }
-         }
+         if(pSF <= 0.0 || pSS <= 0.0 || g_trackedPositions[r].openTime >= barT + PeriodSeconds(g_tf))
+            continue;
+         if((pSF - pSS) * (double)g_trackedPositions[r].dir < 0.0)
+            RequestClose(g_trackedPositions[r].ticket, "Sécurité croisement MM");
       }
    }
+
+   // 1b. Stop reached for the engine while the real position is still open (stop move refused)
+   for(int x = 0; x < ev.exitCount; x++)
+   {
+      if(ev.exitReason[x] != 1) continue;
+      for(int r = 0; r < g_trackedCount; r++)
+         if(linkedBefore[r] == ev.exitPosId[x] && linkedBefore[r] != 0)
+            RequestClose(g_trackedPositions[r].ticket, "Stop suivi atteint");
+   }
+
+   if(!isLive) return;
+
+   CheckOpenPositionsClosures();
+   AdoptOrphanPositions();
 
    // 2. Trailing SL Moves (only reduce risk upon successful PositionModify)
    for(int m = 0; m < ev.slMovedCount; m++)
